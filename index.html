@@ -49,13 +49,14 @@ main{max-width:1320px;margin:0 auto;padding:20px}
 .fg{margin-bottom:12px}
 .fg label,.lbl{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
 .fg .hint{font-size:11.5px;color:var(--muted);margin-top:3px}
-input[type=text],input[type=number],select{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;color:var(--text);background:#fff}
+input[type=text],input[type=number],input[type=date],select{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;color:var(--text);background:#fff}
 input:focus,select:focus{outline:none;border-color:var(--navy-2);box-shadow:0 0 0 3px rgba(37,54,89,.12)}
 .eur{position:relative}.eur input{padding-left:26px;text-align:right}
 .eur::before{content:"€";position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
 .pctw{position:relative}.pctw input{padding-right:26px;text-align:right}
 .pctw::after{content:"%";position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2>*,.row3>*{min-width:0}input[type=date]{min-width:0;max-width:100%}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0;cursor:pointer}
 .chk input{width:16px;height:16px;accent-color:var(--navy)}
@@ -134,6 +135,7 @@ table.t tr.tot td{font-weight:800;border-top:2px solid var(--navy)}
 .prod-btns{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap}
 a.btn{text-decoration:none;display:inline-block;padding:10px 16px;font-size:13px}
 .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.ldtbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}.ldtbl th{font-size:10.5px;color:var(--muted);text-align:left;padding:2px 3px;text-transform:uppercase}.ldtbl td{padding:3px}.ldtbl td:first-child{font-weight:700;color:var(--navy);width:22px}.ldtbl input,.ldtbl select{padding:6px 7px}.ldtbl select{min-width:78px}.ldtbl td:nth-child(2){width:26%}.ldtbl td:nth-child(4){width:24%}
 .maxcard{display:flex;align-items:center;gap:16px;justify-content:space-between;background:#fff;border-radius:14px;box-shadow:var(--shadow);padding:18px 22px;margin-bottom:18px;text-decoration:none;color:var(--text);border-left:5px solid var(--orange)}
 .maxcard b{display:block;font-size:18px;color:var(--navy);margin:4px 0 2px}.maxcard span:not(.pill):not(.btn){color:var(--muted);font-size:13px}
 .maxcard .btn{white-space:nowrap}
@@ -361,7 +363,8 @@ table.t tr:not(.hl):not(.tot):hover td{background:#f7f9fc}
   .mbar .mv b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
   .mbar .mv b.bad{color:#ff9aa2}.mbar .mv b.ok{color:#8fe3b8}
   .mbar button{margin-left:auto;background:var(--orange);color:var(--navy-3);border:0;border-radius:10px;font:800 14px/1 inherit;padding:12px 14px;cursor:pointer;white-space:nowrap}
-  input[type=text],input[type=number],select{font-size:16px;padding:11px 12px;border-radius:10px}
+  input[type=text],input[type=number],input[type=date],select{font-size:16px;padding:11px 12px;border-radius:10px}
+  .ldtbl input,.ldtbl select{padding:9px 6px}.ldtbl .pctw input{padding-right:22px}.ldtbl .pctw::after{right:6px}
   .eur input{padding-left:30px}.pctw input{padding-right:34px}.pctw::after{right:12px}.fg{margin-bottom:12px}
   .panel.mres .intro p{display:none}.fg label,.lbl{font-size:11px}
   .row3{grid-template-columns:1fr 1fr 1fr!important;gap:8px}
@@ -518,12 +521,14 @@ html:not(.locked) #gate{display:none}
       </div></div>
 
       <div class="card"><h2 class="or">B-deel vergoeding (bodem)</h2><div class="bd">
-        <div class="row3">
+        <div class="fg"><label>Bodemrente</label><select id="i_bmode"><option value="eigen">Eigen percentage (basis + opslag)</option><option value="rente">Gelijk aan rente A-deel</option></select></div>
+        <div class="row3" id="i_bbw">
           <div class="fg"><label>Basis</label><div class="pctw"><input type="number" id="i_bb" value="4.5" step="0.05"></div></div>
           <div class="fg"><label>Opslag</label><div class="pctw"><input type="number" id="i_bo" value="0.5" step="0.05"></div></div>
           <div class="fg"><label>Bodem</label><input type="text" id="i_bt" readonly></div>
         </div>
         <div class="hint" style="font-size:11.5px;color:var(--muted)">Overnameprijs/afdracht = max(aandeel × woningwaarde, hoofdsom × (1 + bodem)<sup>t</sup>).</div>
+        <div class="hint" id="i_bvb" style="font-size:11.5px;margin-top:6px"></div>
       </div></div>
     </div>
 
@@ -646,7 +651,19 @@ html:not(.locked) #gate{display:none}
           <div class="fg"><label>Bruto inkomen aanvrager</label><div class="eur"><input type="text" class="e" id="m_ink1" value="65000"></div></div>
           <div class="fg" id="m_ink2w"><label>Bruto inkomen partner</label><div class="eur"><input type="text" class="e" id="m_ink2" value="0"></div></div>
         </div>
-        <label class="chk"><input type="checkbox" id="m_aow"> AOW-gerechtigd</label>
+        <div class="row2">
+          <div class="fg"><label>Geboortedatum aanvrager</label><input type="date" id="m_geb1" value="1996-06-01"></div>
+          <div class="fg" id="m_geb2w"><label>Geboortedatum partner</label><input type="date" id="m_geb2" value="1996-06-01"></div>
+        </div>
+        <div class="fg"><label>Datum bindend aanbod (peildatum)</label><input type="date" id="m_peil" value="2027-01-01"></div>
+        <div class="hint" id="m_aowinfo" style="margin:-4px 0 10px"></div>
+        <div id="m_naw" hidden>
+          <div class="row2">
+            <div class="fg"><label>Inkomen na AOW aanvrager</label><div class="eur"><input type="text" class="e" id="m_na1" value="30000"></div></div>
+            <div class="fg" id="m_na2w"><label>Inkomen na AOW partner</label><div class="eur"><input type="text" class="e" id="m_na2" value="20000"></div></div>
+          </div>
+          <div class="hint" style="margin:-6px 0 8px">AOW + opgebouwd pensioen. Vanaf de AOW-datum telt dit inkomen en de AOW-tabel (als de consument met het hoogste inkomen AOW heeft).</div>
+        </div>
       </div></div>
 
       <div class="card"><h2>Rente &amp; leningvorm</h2><div class="bd">
@@ -654,8 +671,18 @@ html:not(.locked) #gate{display:none}
           <div class="fg"><label>Hypotheekrente</label><div class="pctw"><input type="number" id="m_rente" value="4.25" step="0.01"></div></div>
           <div class="fg"><label>Rentevast</label><select id="m_rvp"><option value="1">1 jr</option><option value="5">5 jr</option><option value="10" selected>10 jr</option><option value="20">20 jr</option><option value="30">30 jr</option></select></div>
         </div>
-        <div class="fg"><label>Deel aftrekbaar (box 1)</label><select id="m_box1"><option value="1">100% box 1</option><option value="0.75">75% box 1 · 25% box 3</option><option value="0.5">50% box 1 · 50% box 3</option><option value="0.25">25% box 1 · 75% box 3</option><option value="0">0% box 1 (volledig box 3)</option></select>
-          <div class="hint">Niet-aftrekbare delen (box 3) worden getoetst met de tabel voor niet-aftrekbare gedeelten.</div></div>
+        <div class="fg"><label>Deel aftrekbaar (box 1)</label><select id="m_box1"><option value="1">100% box 1</option><option value="0.75">75% box 1 · 25% box 3</option><option value="0.5">50% box 1 · 50% box 3</option><option value="0.25">25% box 1 · 75% box 3</option><option value="0">0% box 1 (volledig box 3)</option><option value="eigen">Eigen leningdelen…</option></select>
+          <div class="hint">Niet-aftrekbare delen (box 3) worden omgerekend met de tabel voor niet-aftrekbare gedeelten.</div></div>
+        <div class="fg" id="m_jr1w"><label>Resterende renteaftrek box 1-deel (jaren)</label><input type="number" id="m_jr1" value="30" min="0" max="30" step="0.5"><div class="hint">Max. 30 jaar per leningdeel. Eindigt de aftrek binnen 10 jaar, dan wordt ook vanaf dat moment getoetst als box 3.</div></div>
+        <div id="m_ldw" hidden>
+          <table class="ldtbl"><tr><th>Leningdeel</th><th>Aandeel</th><th>Fiscaal</th><th>Renteaftrek nog (jr)</th></tr>
+            <tr><td>1</td><td><div class="pctw"><input type="number" id="m_ld1_pct" value="60" min="0" max="100" step="5"></div></td><td><select id="m_ld1_box"><option value="1">Box 1</option><option value="3">Box 3</option></select></td><td><input type="number" id="m_ld1_jr" value="30" min="0" max="30" step="0.5"></td></tr>
+            <tr><td>2</td><td><div class="pctw"><input type="number" id="m_ld2_pct" value="25" min="0" max="100" step="5"></div></td><td><select id="m_ld2_box"><option value="1">Box 1</option><option value="3">Box 3</option></select></td><td><input type="number" id="m_ld2_jr" value="8" min="0" max="30" step="0.5"></td></tr>
+            <tr><td>3</td><td><div class="pctw"><input type="number" id="m_ld3_pct" value="15" min="0" max="100" step="5"></div></td><td><select id="m_ld3_box"><option value="3">Box 3</option><option value="1">Box 1</option></select></td><td><input type="number" id="m_ld3_jr" value="0" min="0" max="30" step="0.5"></td></tr>
+            <tr><td>4</td><td><div class="pctw"><input type="number" id="m_ld4_pct" value="0" min="0" max="100" step="5"></div></td><td><select id="m_ld4_box"><option value="1">Box 1</option><option value="3">Box 3</option></select></td><td><input type="number" id="m_ld4_jr" value="30" min="0" max="30" step="0.5"></td></tr>
+          </table>
+          <div class="hint" id="m_ldsom"></div>
+        </div>
       </div></div>
 
       <div class="card"><h2>Studieschuld (DUO)</h2><div class="bd">
@@ -663,7 +690,7 @@ html:not(.locked) #gate{display:none}
         <div class="fg" id="m_duo_eigenw" hidden><label>Studieschuld (restschuld)</label><div class="eur"><input type="text" class="e" id="m_duo_eigen" value="20000"></div></div>
         <div class="fg" id="m_duo_mndw" hidden><label>Wettelijk maandbedrag DUO</label><div class="eur"><input type="text" class="e" id="m_duo_mnd" value="100"></div></div>
         <div class="row2" id="m_duo_parw">
-          <div class="fg"><label>DUO-rente</label><div class="pctw"><input type="number" id="m_duo_r" value="2.57" step="0.01"></div></div>
+          <div class="fg"><label>DUO-rente</label><div class="pctw"><input type="number" id="m_duo_r" value="2.33" step="0.01"></div></div>
           <div class="fg"><label>Aflostermijn</label><select id="m_duo_n"><option value="35">35 jaar (SF35)</option><option value="15">15 jaar (SF15)</option></select></div>
         </div>
         <div class="hint" id="m_duo_info"></div>
@@ -672,7 +699,8 @@ html:not(.locked) #gate{display:none}
       <div class="card"><h2>Kredieten</h2><div class="bd">
         <div class="fg"><label>Krediet (limiet / oorspronkelijke leensom)</label><select id="m_kred"><option value="0">Geen</option><option value="5000">€ 5.000</option><option value="10000">€ 10.000</option><option value="50000">€ 50.000</option><option value="eigen">Eigen bedrag</option></select></div>
         <div class="fg" id="m_kred_eigenw" hidden><label>Kredietbedrag</label><div class="eur"><input type="text" class="e" id="m_kred_eigen" value="15000"></div></div>
-        <div class="hint">Per maand gaat 2% van het kredietbedrag af van de maximale last (NHG C.7.16.1).</div>
+        <label class="chk"><input type="checkbox" id="m_kbrut"> Krediet bruteren (Nibud-advies 2027)</label>
+        <div class="hint">Per maand gaat 2% van het kredietbedrag af van de maximale last (NHG C.7.16.1). De Trhk schrijft geen brutering voor; het Nibud adviseert niet-aftrekbare verplichtingen te bruteren.</div>
       </div></div>
 
       <div class="card"><h2>Energielabel &amp; normen</h2><div class="bd">
@@ -685,8 +713,9 @@ html:not(.locked) #gate{display:none}
     <div class="res" id="m_res">
       <div class="hero2" id="m_hero"></div>
       <div class="kpis" id="m_kpis"></div>
-      <div class="rnav" data-p="m"><button data-t="m_s_opb">Opbouw</button><button data-t="m_s_rente">Overzicht rentes</button><button data-t="m_s_gev">Studieschuld, box 3 &amp; krediet</button></div>
+      <div class="rnav" data-p="m"><button data-t="m_s_opb">Opbouw</button><button data-t="m_s_tm">Toetsmomenten</button><button data-t="m_s_rente">Overzicht rentes</button><button data-t="m_s_gev">Studieschuld, box 3 &amp; krediet</button></div>
       <div class="card" id="m_s_opb"><h2>Opbouw maximale hypotheek</h2><div class="bd np"><table class="t" id="m_opb"></table></div></div>
+      <div class="card" id="m_s_tm" hidden><h2>Toetsmomenten (AOW &amp; einde renteaftrek)</h2><div class="bd np"><table class="t" id="m_tm"></table></div></div>
       <div class="card" id="m_s_rente"><h2>Overzicht per rente</h2><div class="bd np"><table class="t" id="m_rtbl"></table></div></div>
       <div id="m_s_gev">
         <div class="card"><h2>Effect studieschuld (DUO)</h2><div class="bd np"><table class="t" id="m_gduo"></table></div></div>
@@ -906,7 +935,11 @@ function calcIngroei(){
   const single=$('i_single').checked, aow=$('i_aow').checked, studie=val('i_ver'), inkg=val('i_inkg')/100;
   const aow10=!aow && $('i_aow10').checked, inkNa=val('i_na1')+val('i_na2');
   $('i_aow10').disabled=aow; $('i_aowna').hidden=!aow10;
-  const bodem=(val('i_bb')+val('i_bo'))/100; $('i_bt').value=pct(bodem*100,2);
+  const bmode=$('i_bmode').value;
+  const bodem = bmode==='rente' ? val('i_rente')/100 : (val('i_bb')+val('i_bo'))/100;
+  $('i_bt').value=pct(bodem*100,2); $('i_bbw').querySelectorAll('#i_bb,#i_bo').forEach(el=>el.disabled = bmode==='rente');
+  { const Bv=val('i_w')*val('i_bpct')/100, w10=Bv*1.10, b1=Bv*(1+bodem);
+    $('i_bvb').innerHTML = `Voorbeeld: B-deel ${eur(Bv)}. Stijgt de woning in een jaar 10%, dan ontvangt de geldverstrekker 10% over het B-deel: ${eur(w10-Bv)} (afdracht ${eur(w10)}). Bij een lagere stijging geldt minimaal de bodem van ${pct(bodem*100,2)}: ${eur(b1-Bv)} na 1 jaar. Dit geldt bij overname door de eigenaar én bij verkoop aan een derde.`; }
 
   const B = W*bpct;
   const A = Math.max(0, W + ebv - B - eigen);
@@ -1292,7 +1325,7 @@ function rapportMax(){
     ${rKp([['Toetsinkomen',eur(P.ink)],['Max. hypotheek excl. label',eur(R.maxExcl),1],['Met energielabel',P.label?eur(R.maxIncl):'—'],['Max. bruto last p/m',eur(R.lastMax)]])}
     <p class="uitleg">Op basis van ${P.norm==='beheer'?'de NHG-beheercriteria 2027':'de leennormen 2027 (Tijdelijke regeling hypothecair krediet, Nibud)'} is bij een toetsinkomen van ${eur(P.ink)} (${P.single?'alleenstaand':'samenwonend'}${P.aow?', AOW-gerechtigd':''}) en een rente van ${pct(P.rente,2)} de maximale hypotheek ${eur(R.maxExcl)}, zonder energielabel-opslag. Getoetst is tegen ${pct(R.tr,2)}, met ${box1Txt}.${R.duoMnd>0?' De studieschuld ('+eur2(R.duoMnd)+' per maand) verlaagt het maximum.':''}${P.kred>0?' Het krediet van '+eur(P.kred)+' telt mee met 2% per maand.':''}</p></section>
   <section><h2>2. Uitgangspunten</h2>${rapportInvoer('m')}</section>
-  <section><h2>3. Opbouw</h2>${rTbl('m_opb')}<p class="uitleg">De maximale bruto maandlast volgt uit toetsinkomen × financieringslastpercentage. Daar gaan de lasten van studieschuld en kredieten af. De rest wordt omgerekend naar een hypotheek met een annuïteit over 30 jaar tegen de toetsrente. Een niet-aftrekbaar deel (box 3) wordt naar verhouding getoetst met de tabel voor niet-aftrekbare gedeelten.</p></section>
+  <section><h2>3. Opbouw</h2>${rTbl('m_opb')}${LAST.max.T.fases.length>1?'<h2>Toetsmomenten</h2>'+rTbl('m_tm'):''}<p class="uitleg">De maximale bruto maandlast volgt uit toetsinkomen × financieringslastpercentage. Daar gaan de lasten van studieschuld en kredieten af. De rest wordt omgerekend naar een hypotheek met een annuïteit over 30 jaar tegen de toetsrente. Een niet-aftrekbaar deel (box 3) wordt naar verhouding getoetst met de tabel voor niet-aftrekbare gedeelten.</p></section>
   <section class="pb"><h2>4. Overzicht per rente</h2>${rTbl('m_rtbl')}<p class="uitleg">Het overzicht laat zien hoe de maximale hypotheek verandert met de rente. Een hogere rente geeft een lagere annuïteitsfactor, maar ook een hoger financieringslastpercentage; daardoor verloopt het maximum niet altijd gelijkmatig.</p></section>
   <section><h2>5. Effect studieschuld, box 3 en krediet</h2>${rTbl('m_gduo')}${rTbl('m_gbox')}${rTbl('m_gkred')}<p class="uitleg">Studieschuld: geschat wettelijk maandbedrag (annuïteit), voor box 1 met de Nibud-bruteringsfactor. Krediet: 2% van het oorspronkelijke krediet per maand (NHG C.7.16.1).</p></section>`;
 }
@@ -1737,8 +1770,19 @@ const BEHEER_NAAM = {paar:'(echt)paar met werk', paarZonderWerk:'(echt)paar zond
 const RENTE_OVERZICHT = [[1.5,'≤ 1,50%'],[1.75,'1,75%'],[2.25,'2,25%'],[2.75,'2,75%'],[3.25,'3,25%'],[3.75,'3,75%'],[4.25,'4,25%'],[4.75,'4,75%'],[5.0,'5,00%'],[5.25,'5,25%'],[5.75,'5,75%'],[6.25,'6,25%'],[6.75,'≥ 6,75%']];
 function rijPct(rows, ink, r){ let row=rows[0]; for(const x of rows) if(x[0]>0 && ink>=x[0]) row=x; return row[kolom(r)+1]; }
 function duoMaand(schuld, rente, jaren){ if(!schuld) return 0; const i=rente/1200, n=jaren*12; return i>0 ? schuld*i/(1-Math.pow(1+i,-n)) : schuld/n; }
-// Kernberekening. Gemengde lening: H = 1 / (f/M1 + (1-f)/M3), met M1 en M3 de maximale hypotheek als alles box 1 resp. box 3 zou zijn.
-function maxInkomen({ink, aow=false, single=false, rente, rvp, box1=1, duoMnd=0, kred=0, label='', norm='acc', werk=true}){
+
+// ---- AOW-leeftijd (Rijksoverheid): t/m geboortejaar 1960 → 67 jaar; vanaf 1-1-1961 → 67 jaar en 3 maanden
+// (vastgesteld t/m 2032; daarna nog niet wettelijk vastgesteld, hier indicatief 67 jaar en 3 maanden).
+function parseDatum(s){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m ? new Date(Date.UTC(+m[1],+m[2]-1,+m[3])) : null; }
+function plusMaanden(d, mnd){ const y=d.getUTCFullYear(), m=d.getUTCMonth()+mnd, dag=d.getUTCDate(); const laatste=new Date(Date.UTC(y, m+1, 0)).getUTCDate(); return new Date(Date.UTC(y, m, Math.min(dag, laatste))); }
+function aowDatum(geb){ if(!geb) return null; return plusMaanden(geb, geb.getUTCFullYear()<=1960 ? 67*12 : 67*12+3); }
+function jarenTussen(a, b){ return (b-a)/(365.2425*864e5); }
+const fmtDatum = d => d ? d.toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}) : '—';
+
+// ---- toets op één moment (Nibud-methode, Advies hypotheeknormen 2027 § 5)
+// Box 1-deel aanwezig: ruimte uit de box 1-tabel; box 3-lasten omgerekend met p1/p3; verplichtingen één keer, niet-aftrekbaar gebruteerd.
+// Volledig box 3: box 3-tabel, verplichtingen zonder brutering.
+function maxInkomen({ink, aow=false, single=false, rente, rvp, box1=1, duoMnd=0, kred=0, kbrut=false, label='', norm='acc', werk=true}){
   const beheer = norm==='beheer';
   const tr = beheer ? rente : toetsrente(rente, rvp);   // beheer (NHG D.6.5): huidige rente bij rentevast ≥ 3 jaar
   let t1, t3, tabelNaam;
@@ -1747,92 +1791,148 @@ function maxInkomen({ink, aow=false, single=false, rente, rvp, box1=1, duoMnd=0,
   const p1=rijPct(t1,ink,tr), p3=rijPct(t3,ink,tr);
   const a=annF(tr,360), brut=NORM.brutering[kolom(tr)], kredM=kred*0.02;
   const last1=ink*p1/1200, last3=ink*p3/1200;
-  const vrij1=Math.max(0,last1-duoMnd*brut-kredM), vrij3=Math.max(0,last3-duoMnd-kredM);
-  const M1=vrij1/a, M3=vrij3/a;
-  const f=box1;
-  const basis = f>=1 ? M1 : f<=0 ? M3 : (M1>0 && M3>0 ? 1/(f/M1+(1-f)/M3) : 0);
+  const f=Math.max(0,Math.min(1,box1));
+  let ruimte, verpl, factor, lastMax;
+  if(f>0){ verpl = duoMnd*brut + kredM*(kbrut?brut:1); ruimte=Math.max(0,last1-verpl); factor = f + (1-f)*(p1/p3); lastMax=last1; }
+  else   { verpl = duoMnd + kredM; ruimte=Math.max(0,last3-verpl); factor = 1; lastMax=last3; }
+  const basis = ruimte/(a*factor);
   const extraAlleen = (!beheer && single && ink>NORM.alleenstaandDrempel.nietAow) ? NORM.alleenstaandExtra : 0;
   const maxExcl = basis + extraAlleen;
   const extraLabel = label ? (NORM.labelBedrag[label]||0) : 0;
-  // beheer op werkelijke lasten: zo groot mogelijk deel aflossingsvrij (indicatief: volledig rentedragend)
-  const wl = beheer ? (()=>{ const ar=tr/1200; const m1=vrij1/ar, m3=vrij3/ar; return f>=1?m1:f<=0?m3:(m1>0&&m3>0?1/(f/m1+(1-f)/m3):0); })() : null;
-  const lastMax = f*last1 + (1-f)*last3;
-  return {tr, p1, p3, a, brut, kredM, duoMnd, last1, last3, lastMax, vrij1, vrij3, M1, M3, basis, extraAlleen, maxExcl, extraLabel, maxIncl:maxExcl+extraLabel, wl, tabelNaam, beheer};
+  // beheer op werkelijke lasten (NHG D.6.5, maximaal aflossingsvrij): indicatief, rentedragend
+  const wl = beheer ? ruimte/((tr/1200)*factor) : null;
+  return {ink, aow, tr, p1, p3, a, brut, kredM, duoMnd, last1, last3, lastMax, verpl, ruimte, factor, f, basis, extraAlleen, maxExcl, extraLabel, maxIncl:maxExcl+extraLabel, wl, tabelNaam, beheer};
+}
+
+// ---- tijdlijn: nu, AOW-data binnen 10 jaar en einde renteaftrek binnen 10 jaar; laagste uitkomst is bepalend
+function maxTijdlijn(P){
+  const peil=P.peil, horizon=10;
+  const pers=[{ink:P.ink1, na:P.na1, aow:P.aow1}]; if(!P.single) pers.push({ink:P.ink2, na:P.na2, aow:P.aow2});
+  const momenten=[{t:0, wat:'Nu (datum aanbod)'}];
+  pers.forEach((x,i)=>{ if(x.aow){ const t=jarenTussen(peil,x.aow); if(t>0 && t<horizon) momenten.push({t, datum:x.aow, wat:`AOW-leeftijd ${i?'partner':'aanvrager'}`}); } });
+  P.delen.forEach((d,i)=>{ if(d.box===1 && d.jr<horizon) momenten.push({t:Math.max(0,d.jr), wat:`Einde renteaftrek leningdeel ${i+1} (na ${NF1.format(d.jr)} jaar)`}); });
+  momenten.sort((a,b)=>a.t-b.t);
+  const fases = momenten.map(m=>{
+    const nu=m.datum || plusMaanden(peil, Math.round(m.t*12));
+    const st=pers.map(x=>{ const tA = x.aow ? jarenTussen(peil,x.aow) : Infinity; const aowNu = tA <= m.t+1e-9; return {aowNu, ink: (aowNu && tA>0) ? x.na : x.ink}; });
+    const ink=st.reduce((s,x)=>s+x.ink,0);
+    const hoogste = st.reduce((b,x,i)=> x.ink>st[b].ink?i:b, 0);       // art. 3 lid 7 Trhk: tabel van consument met hoogste toetsinkomen
+    const aowTabel = st[hoogste].aowNu;
+    const box1 = P.delen.reduce((s,d)=> s + (d.box===1 && d.jr>m.t+1e-9 ? d.pct : 0), 0);
+    const R = maxInkomen({...P, ink, aow:aowTabel, box1});
+    return {...m, nu, ink, aowTabel, box1, R};
+  });
+  let bind = fases[0]; fases.forEach(f=>{ if(f.R.maxExcl < bind.R.maxExcl-0.005) bind=f; });
+  return {fases, bind, R: bind.R};
+}
+
+function leesDelen(){
+  const sel=$('m_box1').value;
+  if(sel!=='eigen'){ const f=+sel, jr=val('m_jr1'); const d=[]; if(f>0) d.push({pct:f, box:1, jr}); if(f<1) d.push({pct:1-f, box:3, jr:0}); return {delen:d, som:1}; }
+  const d=[]; for(let i=1;i<=4;i++){ const p=val('m_ld'+i+'_pct')/100; if(p>0) d.push({pct:p, box:+$('m_ld'+i+'_box').value, jr:val('m_ld'+i+'_jr')}); }
+  const som=d.reduce((s,x)=>s+x.pct,0); if(som>0) d.forEach(x=>x.pct/=som); return {delen:d, som};
 }
 function maxParams(){
-  const single=$('m_hh').value==='alleen', aow=$('m_aow').checked;
-  const ink=val('m_ink1')+(single?0:val('m_ink2'));
+  const single=$('m_hh').value==='alleen';
+  const peil=parseDatum($('m_peil').value)||new Date(Date.UTC(2027,0,1));
+  const geb1=parseDatum($('m_geb1').value), geb2=single?null:parseDatum($('m_geb2').value);
+  const aow1=aowDatum(geb1), aow2=aowDatum(geb2);
+  const ink1=val('m_ink1'), ink2=single?0:val('m_ink2');
   const duoSel=$('m_duo').value, duoR=val('m_duo_r'), duoN=+$('m_duo_n').value;
   let duoSchuld=0, duoMnd=0;
   if(duoSel==='mnd') duoMnd=val('m_duo_mnd');
   else { duoSchuld = duoSel==='eigen' ? val('m_duo_eigen') : +duoSel; duoMnd=duoMaand(duoSchuld,duoR,duoN); }
   const kredSel=$('m_kred').value, kred = kredSel==='eigen' ? val('m_kred_eigen') : +kredSel;
-  return {ink, aow, single, rente:val('m_rente'), rvp:+$('m_rvp').value, box1:+$('m_box1').value, duoMnd, duoSchuld, duoR, duoN, duoSel, kred, label:$('m_label').value, norm:$('m_norm').value, werk:$('m_werk').value==='1'};
+  const {delen, som}=leesDelen();
+  const box1 = delen.reduce((s,d)=>s+(d.box===1?d.pct:0),0);
+  return {single, peil, geb1, geb2, aow1, aow2, ink1, ink2, ink:ink1+ink2, na1:val('m_na1'), na2:single?0:val('m_na2'),
+    rente:val('m_rente'), rvp:+$('m_rvp').value, box1, delen, somDelen:som, duoMnd, duoSchuld, duoR, duoN, duoSel, kred, kbrut:$('m_kbrut').checked,
+    label:$('m_label').value, norm:$('m_norm').value, werk:$('m_werk').value==='1'};
 }
+function leeftijd(geb, op){ if(!geb) return null; let j=op.getUTCFullYear()-geb.getUTCFullYear(); const m=op.getUTCMonth()-geb.getUTCMonth(); if(m<0||(m===0&&op.getUTCDate()<geb.getUTCDate())) j--; return j; }
+
 function calcMax(){
   const P=maxParams();
-  $('m_ink2w').hidden = P.single; $('m_werkw').hidden = P.norm!=='beheer';
+  $('m_ink2w').hidden = P.single; $('m_geb2w').hidden = P.single; $('m_werkw').hidden = P.norm!=='beheer';
   $('m_duo_eigenw').hidden = P.duoSel!=='eigen'; $('m_duo_mndw').hidden = P.duoSel!=='mnd'; $('m_duo_parw').hidden = P.duoSel==='mnd'||P.duoSel==='0';
   $('m_kred_eigenw').hidden = $('m_kred').value!=='eigen';
-  $('m_duo_info').textContent = P.duoMnd>0 ? (P.duoSel==='mnd' ? 'Maandbedrag zoals opgegeven door DUO.' : `Geschat wettelijk maandbedrag: ${eur2(P.duoMnd)} (${eur(P.duoSchuld)} over ${P.duoN} jaar tegen ${pct(P.duoR,2)}). Gebruik bij voorkeur het werkelijke maandbedrag van DUO.`) : '';
-  const R=maxInkomen(P);
-  const box1Txt = P.box1>=1 ? '100% box 1' : P.box1<=0 ? '100% box 3' : pct(P.box1*100,0)+' box 1 · '+pct((1-P.box1)*100,0)+' box 3';
+  $('m_ldw').hidden = $('m_box1').value!=='eigen'; $('m_jr1w').hidden = $('m_box1').value==='eigen' || +$('m_box1').value===0;
+  $('m_ldsom').textContent = $('m_box1').value==='eigen' ? (Math.abs(P.somDelen-1)>0.0005 ? `Let op: de aandelen tellen op tot ${pct(P.somDelen*100,0)}; er wordt naar verhouding gerekend.` : 'Aandelen tellen op tot 100%.') : '';
+  // AOW-informatie
+  const aowRegel=(geb,aow,wie)=>{ if(!geb) return `${wie}: geboortedatum onbekend`; const l=leeftijd(geb,P.peil); const t=jarenTussen(P.peil,aow); const st = t<=0 ? 'AOW-leeftijd bereikt' : t<10 ? `AOW over ${NF1.format(t)} jaar` : `AOW over ${NF0.format(t)} jaar`; return `${wie}: ${l} jaar · AOW-datum ${fmtDatum(aow)}${aow.getUTCFullYear()>2032?' (indicatief)':''} · <b>${st}</b>`; };
+  const binnen10 = [P.aow1, P.aow2].some(d=>d && jarenTussen(P.peil,d)>0 && jarenTussen(P.peil,d)<10);
+  $('m_aowinfo').innerHTML = aowRegel(P.geb1,P.aow1,'Aanvrager') + (P.single?'':'<br>'+aowRegel(P.geb2,P.aow2,'Partner'));
+  $('m_naw').hidden = !binnen10; $('m_na2w').hidden = P.single;
+  const T=maxTijdlijn(P), R=T.R;
+  const box1Txt = P.box1>=0.9995 ? '100% box 1' : P.box1<=0.0005 ? '100% box 3' : pct(P.box1*100,0)+' box 1 · '+pct((1-P.box1)*100,0)+' box 3';
+  const meerFasen = T.fases.length>1;
   // hero
   $('m_hero').innerHTML = `<div class="h-main"><div class="verdict ok">${P.norm==='beheer'?'NHG-beheercriteria 2027':'Leennormen 2027 (Trhk / Nibud)'}</div>
-    <div class="h-sub">Toetsinkomen <b>${eur(P.ink)}</b> · ${P.single?'alleenstaand':'samenwonend'}${P.aow?' · AOW-gerechtigd':''} · rente <b>${pct(P.rente,2)}</b>${R.tr!==P.rente?' (getoetst tegen '+pct(R.tr,2)+')':''} · ${box1Txt}</div>
-    <div class="h-sub">${R.duoMnd>0?'Studieschuld '+eur2(R.duoMnd)+'/mnd · ':''}${P.kred>0?'Krediet '+eur(P.kred)+' (2% = '+eur(R.kredM)+'/mnd) · ':''}${P.label?'Energielabel '+esc(P.label):'Zonder energielabel-opslag'}</div></div>
+    <div class="h-sub">Toetsinkomen <b>${eur(P.ink)}</b> · ${P.single?'alleenstaand':'samenwonend'} · rente <b>${pct(P.rente,2)}</b>${R.tr!==P.rente?' (getoetst tegen '+pct(R.tr,2)+')':''} · ${box1Txt}</div>
+    <div class="h-sub">${R.duoMnd>0?'Studieschuld '+eur2(R.duoMnd)+'/mnd · ':''}${P.kred>0?'Krediet '+eur(P.kred)+' (2% = '+eur(R.kredM)+'/mnd) · ':''}${P.label?'Energielabel '+esc(P.label):'Zonder energielabel-opslag'}${meerFasen?' · <b>bepalend: '+esc(T.bind.wat.toLowerCase())+'</b>':''}</div></div>
     <div class="h-side"><div class="k">Maximale hypotheek</div><div class="v">${eur(R.maxExcl)}</div><div class="s">excl. energielabel-opslag${P.label?' · incl. label '+eur(R.maxIncl):''}</div></div>`;
   $('m_kpis').innerHTML =
-    kpi('Max. hypotheek excl. label', eur(R.maxExcl), R.extraAlleen?'incl. alleenstaanden + '+eur(R.extraAlleen):'', true) +
+    kpi('Max. hypotheek excl. label', eur(R.maxExcl), R.extraAlleen?'incl. alleenstaanden + '+eur(R.extraAlleen):(meerFasen?'laagste van '+T.fases.length+' toetsmomenten':''), true) +
     kpi('Met energielabel', P.label?eur(R.maxIncl):'—', P.label?'+ '+eur(R.extraLabel)+' (label '+esc(P.label)+')':'kies een label voor de opslag') +
     kpi('Max. bruto last p/m', eur(R.lastMax), 'vóór aftrek verplichtingen') +
-    kpi('Financieringslast', pct(R.p1,1), (P.box1<1?'box 3: '+pct(R.p3,1)+' · ':'')+'toetsrente '+pct(R.tr,2));
+    kpi('Financieringslast', pct(R.p1,1), (R.f<1?'box 3: '+pct(R.p3,1)+' · ':'')+'toetsrente '+pct(R.tr,2));
   $('m_mb1').textContent=eur(R.maxExcl); $('m_mb2').textContent=eur(R.lastMax);
-  // opbouw
-  let o=`<tr><th>Onderdeel</th><th>Box 1</th><th>Box 3</th></tr>`;
-  const r2=(l,a,b)=>`<tr><td>${l}</td><td>${a}</td><td>${b}</td></tr>`;
-  o+=r2('Toetsinkomen', eur(P.ink), eur(P.ink));
-  o+=r2(esc(R.tabelNaam)+' · kolom '+KOLOMLABEL[kolom(R.tr)], pct(R.p1,1), pct(R.p3,1));
-  o+=r2('Maximale bruto last per maand', eur(R.last1), eur(R.last3));
-  if(R.duoMnd>0) o+=r2(`− Studieschuld ${eur2(R.duoMnd)}${' × '+NF2.format(R.brut)+' (box 1, brutering)'}`, eur(-R.duoMnd*R.brut), eur(-R.duoMnd));
-  if(R.kredM>0) o+=r2(`− Krediet 2% van ${eur(P.kred)}`, eur(-R.kredM), eur(-R.kredM));
-  o+=r2('Beschikbare last per maand', eur(R.vrij1), eur(R.vrij3));
-  o+=r2(`Maximale hypotheek (annuïtair 30 jaar à ${pct(R.tr,2)})`, eur(R.M1), eur(R.M3));
-  o+=`<tr><td>Verhouding box 1 / box 3</td><td colspan="2" style="text-align:right">${box1Txt}</td></tr>`;
-  if(P.box1>0 && P.box1<1) o+=`<tr><td>Gemengde lening: 1 / (${NF2.format(P.box1)}/M1 + ${NF2.format(1-P.box1)}/M3)</td><td colspan="2" style="text-align:right">${eur(R.basis)}</td></tr>`;
-  if(R.extraAlleen) o+=`<tr><td>+ Alleenstaanden (art. 3 lid 8 Trhk)</td><td colspan="2" style="text-align:right">${eur(R.extraAlleen)}</td></tr>`;
-  o+=`<tr class="tot"><td>Maximale hypotheek excl. energielabel</td><td colspan="2" style="text-align:right">${eur(R.maxExcl)}</td></tr>`;
-  if(P.label) o+=`<tr><td>+ Energielabel ${esc(P.label)} (art. 4 lid 3)</td><td colspan="2" style="text-align:right">${eur(R.extraLabel)}</td></tr><tr class="hl"><td>Maximale hypotheek incl. energielabel</td><td colspan="2" style="text-align:right">${eur(R.maxIncl)}</td></tr>`;
-  if(R.beheer) o+=`<tr><td>Beheer op werkelijke lasten (maximaal aflossingsvrij, indicatief)</td><td colspan="2" style="text-align:right">${eur(R.wl)}</td></tr>`;
+  // opbouw (bepalend moment)
+  const r2=(l,v,cls='')=>`<tr${cls?` class="${cls}"`:''}><td>${l}</td><td>${v}</td></tr>`;
+  let o=`<tr><th>Onderdeel${meerFasen?' — '+esc(T.bind.wat):''}</th><th>Bedrag</th></tr>`;
+  o+=r2('Toetsinkomen', eur(R.ink));
+  o+=r2(esc(R.tabelNaam)+' · kolom '+KOLOMLABEL[kolom(R.tr)], 'box 1 '+pct(R.p1,1)+' · box 3 '+pct(R.p3,1));
+  o+=r2(`Maximale bruto last per maand (${R.f>0?'box 1-tabel':'box 3-tabel'})`, eur(R.lastMax));
+  if(R.duoMnd>0) o+=r2(`− Studieschuld ${eur2(R.duoMnd)}${R.f>0?' × '+NF2.format(R.brut)+' (brutering)':''}`, eur(-(R.f>0?R.duoMnd*R.brut:R.duoMnd)));
+  if(R.kredM>0) o+=r2(`− Krediet 2% van ${eur(P.kred)}${R.f>0&&P.kbrut?' × '+NF2.format(R.brut)+' (brutering, Nibud-advies)':''}`, eur(-(R.f>0&&P.kbrut?R.kredM*R.brut:R.kredM)));
+  o+=r2('Beschikbare last per maand', eur(R.ruimte));
+  if(R.f>0 && R.f<1) o+=r2(`Omrekenfactor box 3-deel: ${NF2.format(R.f)} + ${NF2.format(1-R.f)} × ${pct(R.p1,1)}/${pct(R.p3,1)}`, NF2.format(R.factor));
+  o+=r2(`Maximale hypotheek (annuïtair 30 jaar à ${pct(R.tr,2)})`, eur(R.basis));
+  if(R.f>0 && R.f<1){
+    const H=R.basis, d1=R.f*H, d3=(1-R.f)*H, l1=d1*R.a, l3=d3*R.a, l3o=l3*R.p1/R.p3;
+    o+=r2(`↳ Leningdeel box 1 (${pct(R.f*100,0)}, aftrekbaar): ${eur(d1)}`, 'last '+eur2(l1)+'/mnd');
+    o+=r2(`↳ Leningdeel box 3 (${pct((1-R.f)*100,0)}, niet aftrekbaar): ${eur(d3)}`, 'last '+eur2(l3)+' × '+pct(R.p1,1)+'/'+pct(R.p3,1)+' = '+eur2(l3o)+'/mnd');
+    o+=r2('↳ Totale toetslast (= beschikbare last)', eur2(l1+l3o)+'/mnd');
+  }
+  if(R.extraAlleen) o+=r2('+ Alleenstaanden (art. 3 lid 8 Trhk)', eur(R.extraAlleen));
+  o+=r2('Maximale hypotheek excl. energielabel', eur(R.maxExcl), 'tot');
+  if(P.label) o+=r2(`+ Energielabel ${esc(P.label)} (art. 4 lid 3)`, eur(R.extraLabel))+r2('Maximale hypotheek incl. energielabel', eur(R.maxIncl), 'hl');
+  if(R.beheer) o+=r2('Beheer op werkelijke lasten (maximaal aflossingsvrij, indicatief)', eur(R.wl));
   $('m_opb').innerHTML=o;
-  // rente-overzicht
+  // toetsmomenten
+  let tm=`<tr><th>Toetsmoment</th><th>Datum</th><th>Toetsinkomen</th><th>Tabel</th><th>Box 1</th><th>Max. hypotheek</th></tr>`;
+  T.fases.forEach(f=>{ tm+=`<tr${f===T.bind&&meerFasen?' class="hl"':''}><td>${esc(f.wat)}${f===T.bind&&meerFasen?' <span class="tag">bepalend</span>':''}</td><td>${fmtDatum(f.nu)}</td><td>${eur(f.ink)}</td><td>${f.aowTabel?'AOW':'niet-AOW'}</td><td>${pct(f.box1*100,0)}</td><td>${eur(f.R.maxExcl)}</td></tr>`; });
+  tm+=`<tr><td colspan="6" class="note" style="text-align:left;color:var(--muted);font-size:12px">Bereikt een consument binnen 10 jaar de AOW-leeftijd, dan wordt het toetsinkomen vóór en na AOW apart vastgesteld (NHG C.7.4.2). Bij twee consumenten geldt de tabel van de consument met het hoogste toetsinkomen (art. 3 lid 7 Trhk). Eindigt de renteaftrek van een leningdeel binnen 10 jaar, dan wordt ook getoetst vanaf dat moment met de tabel voor niet-aftrekbare delen (NHG C.7.2.2). De laagste uitkomst is bepalend.</td></tr>`;
+  $('m_tm').innerHTML=tm; $('m_s_tm').hidden=false;
+  // rente-overzicht (zelfde tijdlijn per rente)
   let rt=`<tr><th>Rente(categorie)</th><th>Financieringslast box 1</th>${P.box1<1?'<th>Box 3</th>':''}<th>Max. hypotheek (excl. energielabel-opslag)</th>${P.label?'<th>Incl. label '+esc(P.label)+'</th>':''}</tr>`;
-  RENTE_OVERZICHT.forEach(([r,lbl])=>{ const x=maxInkomen({...P, rente:r, rvp:10}); const isToets=r===5.0&&P.norm==='acc';
+  RENTE_OVERZICHT.forEach(([r,lbl])=>{ const x=maxTijdlijn({...P, rente:r, rvp:10}).R; const isToets=r===5.0&&P.norm==='acc';
     rt+=`<tr${isToets?' class="hl"':''}><td>${lbl}${isToets?' <span class="tag">toetsrente</span>':''}</td><td>${pct(x.p1,1)}</td>${P.box1<1?'<td>'+pct(x.p3,1)+'</td>':''}<td>${eur(x.maxExcl)}</td>${P.label?'<td>'+eur(x.maxIncl)+'</td>':''}</tr>`; });
-  rt+=`<tr><td colspan="5" class="note" style="text-align:left;color:var(--muted);font-size:12px">${P.norm==='acc'?'Bij een rentevaste periode korter dan 10 jaar wordt getoetst met minimaal 5,00% (AFM-toetsrente); de rijen onder 5,00% gelden dan niet.':'NHG-beheer: getoetst tegen de huidige rente bij een resterende rentevaste periode van 3 jaar of langer.'} De categorieën volgen de rentekolommen van de financieringslasttabel; per rij is met die rente gerekend.</td></tr>`;
+  rt+=`<tr><td colspan="5" class="note" style="text-align:left;color:var(--muted);font-size:12px">${P.norm==='acc'?'Bij een rentevaste periode korter dan 10 jaar wordt getoetst met minimaal 5,00% (AFM-toetsrente); de rijen onder 5,00% gelden dan niet.':'NHG-beheer: getoetst tegen de huidige rente bij een resterende rentevaste periode van 3 jaar of langer.'} Per rij is met die rente gerekend.</td></tr>`;
   $('m_rtbl').innerHTML=rt;
-  // gevoeligheid
+  // effect-tabellen
+  const mx = q => maxTijdlijn({...P, ...q}).R.maxExcl;
   const duoOpties=[0,5000,10000,15000,25000,50000]; if(P.duoSel==='eigen' && !duoOpties.includes(P.duoSchuld)) duoOpties.push(P.duoSchuld);
+  const base0=mx({duoMnd:0});
   let gd=`<tr><th>Studieschuld</th><th>Maandbedrag (geschat)</th><th>Max. hypotheek</th><th>Verschil</th></tr>`;
-  const base0=maxInkomen({...P, duoMnd:0}).maxExcl;
-  duoOpties.forEach(s=>{ const m=duoMaand(s,P.duoR,P.duoN); const x=maxInkomen({...P, duoMnd:m}).maxExcl; gd+=`<tr${P.duoSel!=='mnd'&&s===P.duoSchuld?' class="hl"':''}><td>${s?eur(s):'Geen'}</td><td>${eur2(m)}</td><td>${eur(x)}</td><td>${eur(x-base0)}</td></tr>`; });
-  if(P.duoSel==='mnd'){ const x=maxInkomen(P).maxExcl; gd+=`<tr class="hl"><td>Eigen maandbedrag</td><td>${eur2(P.duoMnd)}</td><td>${eur(x)}</td><td>${eur(x-base0)}</td></tr>`; }
-  gd+=`<tr><td colspan="4" class="note" style="text-align:left;color:var(--muted);font-size:12px">Maandbedrag geschat als annuïteit over ${P.duoN} jaar tegen ${pct(P.duoR,2)}. Voor box 1 vermenigvuldigd met de bruteringsfactor ${NF2.format(R.brut)} (Nibud 2027).</td></tr>`;
+  duoOpties.forEach(s=>{ const m=duoMaand(s,P.duoR,P.duoN), x=mx({duoMnd:m}); gd+=`<tr${P.duoSel!=='mnd'&&s===P.duoSchuld?' class="hl"':''}><td>${s?eur(s):'Geen'}</td><td>${eur2(m)}</td><td>${eur(x)}</td><td>${eur(x-base0)}</td></tr>`; });
+  if(P.duoSel==='mnd'){ const x=mx({}); gd+=`<tr class="hl"><td>Eigen maandbedrag</td><td>${eur2(P.duoMnd)}</td><td>${eur(x)}</td><td>${eur(x-base0)}</td></tr>`; }
+  gd+=`<tr><td colspan="4" class="note" style="text-align:left;color:var(--muted);font-size:12px">Maandbedrag geschat als annuïteit over ${P.duoN} jaar tegen ${pct(P.duoR,2)} (DUO-rente 2026). Bij een box 1-hypotheek × bruteringsfactor ${NF2.format(R.brut)} (Nibud 2027).</td></tr>`;
   $('m_gduo').innerHTML=gd;
   let gb=`<tr><th>Box 1</th><th>Box 3</th><th>Max. hypotheek</th></tr>`;
-  [1,0.75,0.5,0.25,0].forEach(f=>{ const x=maxInkomen({...P, box1:f}).maxExcl; gb+=`<tr${f===P.box1?' class="hl"':''}><td>${pct(f*100,0)}</td><td>${pct((1-f)*100,0)}</td><td>${eur(x)}</td></tr>`; });
+  [1,0.75,0.5,0.25,0].forEach(f=>{ const d=[]; if(f>0) d.push({pct:f,box:1,jr:30}); if(f<1) d.push({pct:1-f,box:3,jr:0}); const x=mx({delen:d, box1:f}); gb+=`<tr${Math.abs(f-P.box1)<0.0005?' class="hl"':''}><td>${pct(f*100,0)}</td><td>${pct((1-f)*100,0)}</td><td>${eur(x)}</td></tr>`; });
   $('m_gbox').innerHTML=gb;
   const kOpties=[0,5000,10000,50000]; if($('m_kred').value==='eigen' && !kOpties.includes(P.kred)) kOpties.push(P.kred);
   let gk=`<tr><th>Krediet</th><th>Last (2%) p/m</th><th>Max. hypotheek</th></tr>`;
-  kOpties.forEach(k=>{ const x=maxInkomen({...P, kred:k}).maxExcl; gk+=`<tr${k===P.kred?' class="hl"':''}><td>${k?eur(k):'Geen'}</td><td>${eur(k*0.02)}</td><td>${eur(x)}</td></tr>`; });
+  kOpties.forEach(k=>{ const x=mx({kred:k}); gk+=`<tr${k===P.kred?' class="hl"':''}><td>${k?eur(k):'Geen'}</td><td>${eur(k*0.02)}</td><td>${eur(x)}</td></tr>`; });
   $('m_gkred').innerHTML=gk;
   $('m_note').innerHTML = `<b>Toelichting</b><br>• Maximale hypotheek = (toetsinkomen × financieringslastpercentage / 12 − verplichtingen) ÷ annuïteit 30 jaar tegen de toetsrente${P.norm==='acc'?' (minimaal 5,00% bij rentevast &lt; 10 jaar)':''}.<br>
-    • Samenwonenden: beide inkomens tellen volledig mee. ${P.norm==='acc'?'Alleenstaanden: + € 18.000 boven een toetsinkomen van € 31.000.':'Beheer: de tabel hangt af van de huishoudsituatie (paar/alleenstaand, met/zonder werk, AOW); geen extra bedrag voor alleenstaanden.'}<br>
-    • Studieschuld: wettelijk maandbedrag DUO; voor het aftrekbare deel × bruteringsfactor (1,05–1,40 naar toetsrente). Krediet: 2% van het oorspronkelijke krediet per maand.<br>
-    • Gemengde lening box 1/box 3: naar verhouding getoetst met de tabel voor aftrekbare en niet-aftrekbare delen (indicatieve rekenmethode).<br>
-    • Energielabel: opslag volgens art. 4 lid 3 Trhk; eerst wordt zonder opslag gerekend. De hypotheek mag ook niet hoger zijn dan de woningwaarde.<br>
-    • Indicatief, geen advies of aanbod. Bronnen: Trhk 2027 (Stcrt. 2026, 38415), Nibud 2027, NHG V&amp;N 2027-1 (C.7.16, D.6, bijlage 5).`;
-  LAST.max = {P, R, box1Txt};
+    • Samenwonenden: beide inkomens tellen volledig mee; de tabel volgt de consument met het hoogste toetsinkomen. ${P.norm==='acc'?'Alleenstaanden: + € 18.000 boven een toetsinkomen van € 31.000.':'Beheer: tabel per huishoudsituatie; geen extra bedrag voor alleenstaanden.'}<br>
+    • Gemengde lening (Nibud 2027 § 5.2): de ruimte komt uit de box 1-tabel, de lasten van het box 3-deel worden omgerekend met de factor box 1-percentage / box 3-percentage. Volledig box 3: box 3-tabel.<br>
+    • Studieschuld: wettelijk maandbedrag DUO; bij een box 1-hypotheek × bruteringsfactor. Krediet: 2% van het oorspronkelijke krediet per maand${P.kbrut?', gebruteerd (Nibud-advies)':' (de Trhk schrijft geen brutering voor; het Nibud adviseert het wel)'}.<br>
+    • AOW-leeftijd: 67 jaar t/m geboortejaar 1960, daarna 67 jaar en 3 maanden (vastgesteld t/m 2032).<br>
+    • Indicatief, geen advies of aanbod. Bronnen: Trhk 2027 (Stcrt. 2026, 38415), Nibud Advies hypotheeknormen 2027, NHG V&amp;N 2027-1 (C.7.2.2, C.7.4.2, C.7.16, D.6, bijlage 5).`;
+  LAST.max = {P, R, T, box1Txt};
 }
 
 function init(){
