@@ -10,6 +10,8 @@ async function openBrowser() {
   const opts = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
   const browser = await chromium.launch(opts);
   const page = await browser.newPage({ viewport: { width: 1280, height: 820 } });
+  // sessie als ontgrendeld markeren, zodat het wachtwoord niet in de (openbare) testcode hoeft te staan
+  if (!process.env.WF_LOCKED) await page.addInitScript(() => { try { sessionStorage.setItem('wf_ok', '1'); } catch (e) {} });
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   return { browser, page, errors };
 }

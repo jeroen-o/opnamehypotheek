@@ -19,5 +19,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Installeer Chromium
         run: npx playwright install --with-deps chromium
-      - name: Rekentool en presentaties testen
+      - name: Rekentool, presentaties en wachtwoord testen
         run: npm test
+        env:
+          WF_PASSWORD: ${{ secrets.WF_PASSWORD }}
