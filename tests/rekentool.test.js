@@ -52,7 +52,7 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
   ];
   for (const s of ING) {
     await page.goto(URL_BASE + 'ingroeihypotheek'); await page.waitForTimeout(150);
-    for (const [id, v] of [['i_eigauto', false], ['i_w', s.W], ['i_eigen', s.eig], ['i_bpct', s.b], ['i_g', s.g], ['i_rente', s.r], ['i_rvp', s.rvp], ['i_afl', s.afl], ['i_label', s.label], ['i_ink1', s.i1], ['i_ink2', s.i2], ['i_woz', s.woz], ['i_ebv', 0], ['i_tax', 'auto'], ['i_bb', 4.5], ['i_bo', 0.5]]) await setInput(page, id, v);
+    for (const [id, v] of [['i_bvar', 'eigen'], ['i_bdeel', 100], ['i_eigauto', false], ['i_w', s.W], ['i_eigen', s.eig], ['i_bpct', s.b], ['i_g', s.g], ['i_rente', s.r], ['i_rvp', s.rvp], ['i_afl', s.afl], ['i_label', s.label], ['i_ink1', s.i1], ['i_ink2', s.i2], ['i_woz', s.woz], ['i_ebv', 0], ['i_tax', 'auto'], ['i_bb', 4.5], ['i_bo', 0.5]]) await setInput(page, id, v);
     const B = s.W * s.b / 100, A = s.W - B - s.eig, ink = s.i1 + s.i2;
     const l = R.lening(A, s.r, 30, 12, s.afl), bruto = (l.rente1 + l.aflossing1) / 12;
     const netto = bruto - R.fiscaalVoordeel(l.rente1, s.woz, Math.max(s.i1, s.i2)) / 12;
@@ -99,7 +99,7 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
     { W: 277655, eig: 0, b: 20, g: 3, r: 4.25, rvp: 10, afl: 'lin', label: 'E, F, G', i1: 50000, i2: 0, single: true, stap: 25000, fin: 'e' },
   ]) {
     await page.goto(URL_BASE + 'ingroeihypotheek'); await page.waitForTimeout(120);
-    for (const [id, v] of [['i_eigauto', false], ['i_w', s.W], ['i_eigen', s.eig], ['i_bpct', s.b], ['i_g', s.g], ['i_rente', s.r], ['i_rvp', s.rvp], ['i_afl', s.afl], ['i_label', s.label], ['i_ink1', s.i1], ['i_ink2', s.i2], ['i_single', s.single], ['i_aow', false], ['i_aow10', false], ['i_ver', 0], ['i_inkg', 2], ['i_ebv', 0], ['i_bmode', 'eigen'], ['i_bb', 4.5], ['i_bo', 0.5], ['i_stap', s.stap], ['i_start', '2'], ['i_fin', s.fin]]) await setInput(page, id, v);
+    for (const [id, v] of [['i_bvar', 'eigen'], ['i_bdeel', 100], ['i_eigauto', false], ['i_w', s.W], ['i_eigen', s.eig], ['i_bpct', s.b], ['i_g', s.g], ['i_rente', s.r], ['i_rvp', s.rvp], ['i_afl', s.afl], ['i_label', s.label], ['i_ink1', s.i1], ['i_ink2', s.i2], ['i_single', s.single], ['i_aow', false], ['i_aow10', false], ['i_ver', 0], ['i_inkg', 2], ['i_ebv', 0], ['i_bmode', 'eigen'], ['i_bb', 4.5], ['i_bo', 0.5], ['i_stap', s.stap], ['i_start', '2'], ['i_fin', s.fin]]) await setInput(page, id, v);
     const tool = await page.evaluate(() => ({ steps: LAST.ing.steps.map(x => x.uitgesteld ? { y: x.y, u: 1 } : { y: x.y, k: Math.round(x.koop) }), f: LAST.ing.fracEind }));
     const ref = R.ingroeiPad({ W: s.W, bpct: s.b / 100, eig: s.eig, rente: s.r, rvp: s.rvp, afl: s.afl, g: s.g / 100, bodem: 0.05, ink: s.i1 + s.i2, inkg: 0.02, single: s.single, label: s.label, stap: s.stap, start: 2, fin: s.fin });
     const refS = ref.steps.map(x => x.uitgesteld ? { y: x.y, u: 1 } : { y: x.y, k: Math.round(x.koop) });
@@ -109,7 +109,7 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
 
   console.log('3b. Bodemrente: eigen percentage of gelijk aan rente A-deel; voorbeeld 10% waardestijging');
   await page.goto(URL_BASE + 'ingroeihypotheek'); await page.waitForTimeout(150);
-  for (const [id, v] of [['i_eigauto', false], ['i_w', 450000], ['i_eigen', 0], ['i_bpct', 20], ['i_g', 1], ['i_rente', 4.2], ['i_bmode', 'rente']]) await setInput(page, id, v);
+  for (const [id, v] of [['i_bvar', 'eigen'], ['i_bdeel', 100], ['i_eigauto', false], ['i_w', 450000], ['i_eigen', 0], ['i_bpct', 20], ['i_g', 1], ['i_rente', 4.2], ['i_bmode', 'rente']]) await setInput(page, id, v);
   let kb = await page.evaluate(() => [...document.querySelectorAll('#i_kpis .kpi .v')].map(e => e.textContent));
   t.near('  bodem = rente A-deel (4,2%): B-deel na 10 jaar', R.num(kb[2]), Math.max(0.2 * 450000 * Math.pow(1.01, 10), 90000 * Math.pow(1.042, 10)));
   await setInput(page, 'i_bmode', 'eigen'); await setInput(page, 'i_bb', 2); await setInput(page, 'i_bo', 0);
@@ -120,6 +120,23 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
   t.near('  bodem 2%, waardestijging 10%: aandeel in de waarde bepalend', R.num(kb[2]), 90000 * Math.pow(1.10, 10));
   t.check('  voorbeeldtekst: B-deel € 90.000, 10% stijging → € 9.000', /€\s9\.000/.test(await page.textContent('#i_bvb')));
   await setInput(page, 'i_bb', 4.5); await setInput(page, 'i_bo', 0.5); await setInput(page, 'i_g', 3);
+
+  console.log('3c. Drie varianten B-deel (B-deel € 90.000, na 10 jaar)');
+  const V = { v5: [0.05, 0], v2: [0.02, 0.5], v0: [0, 1.2] };
+  const afr = (bod, deel, g) => Math.max(90000 * (1 + deel * (Math.pow(1 + g, 10) - 1)), 90000 * Math.pow(1 + bod, 10));
+  for (const [k, [bod, deel]] of Object.entries(V)) for (const g of [-1, 0, 2, 4, 8]) {
+    await setInput(page, 'i_bvar', k); await setInput(page, 'i_g', g);
+    kb = await page.evaluate(() => [...document.querySelectorAll('#i_kpis .kpi .v')].map(e => e.textContent));
+    t.near(`  ${k} (bodem ${bod * 100}%, ${deel * 100}% waardestijging) bij ${g}% p.j.`, R.num(kb[2]), afr(bod, deel, g / 100));
+  }
+  await setInput(page, 'i_g', 4);
+  const tb = await page.evaluate(() => [...document.querySelectorAll('#i_bvartbl tr')].slice(1, 4).map(r => [...r.cells].map(c => c.textContent)));
+  t.near('  vergelijkingstabel: v5 bij 0%', R.num(tb[0][1]), 90000 * Math.pow(1.05, 10));
+  t.near('  vergelijkingstabel: v2 bij 6%', R.num(tb[1][4]), afr(0.02, 0.5, 0.06));
+  t.near('  vergelijkingstabel: v0 bij 4%', R.num(tb[2][3]), afr(0, 1.2, 0.04));
+  t.check('  omslagpunt v2 ≈ 3,7% p.j.', /3,7%/.test(tb[1][6]), tb[1][6]);
+  t.check('  bodemkeuzes verborgen bij vaste variant', await page.evaluate(() => document.getElementById('i_beigw').hidden));
+  await setInput(page, 'i_bvar', 'eigen'); await setInput(page, 'i_bdeel', 100); await setInput(page, 'i_g', 3);
 
   console.log('4. Opnamehypotheek');
   const OP = [

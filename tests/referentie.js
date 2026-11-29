@@ -38,12 +38,12 @@ const pct = (n, d) => new Intl.NumberFormat('nl-NL', { minimumFractionDigits: d,
 const num = s => { const neg = /−|-/.test(s); const v = parseFloat(String(s).replace(/[^\d,]/g, '').replace(',', '.')); return neg ? -v : v; };
 
 // Ingroeipad: elke 2 jaar overnemen; via het A-deel alleen binnen de leenruimte (min. € 20.000 of het restant), anders uitstellen.
-function ingroeiPad({ W, bpct, eig = 0, rente, rvp, afl = 'ann', g, bodem, ink, inkg, single = false, label = 'E, F, G', stap = 25000, start = 2, fin = 'a' }) {
+function ingroeiPad({ W, bpct, eig = 0, rente, rvp, afl = 'ann', g, bodem, deel = 1, ink, inkg, single = false, label = 'E, F, G', stap = 25000, start = 2, fin = 'a' }) {
   const B = W * bpct, A = W - B - eig; let frac = bpct, hb = B; const extra = []; const steps = [];
   const saldoOp = y => lening(A, rente, 30, y * 12, afl).saldo + extra.reduce((s, e) => s + (y > e.jaar ? lening(e.bedrag, rente, 30 - e.jaar, (y - e.jaar) * 12, afl).saldo : y === e.jaar ? e.bedrag : 0), 0);
   for (let y = start; y < 30; y += 2) {
     if (frac <= 1e-9) break;
-    const Wy = W * Math.pow(1 + g, y), claim = Math.max(frac * Wy, hb * Math.pow(1 + bodem, y)), aS = saldoOp(y);
+    const Wy = W * Math.pow(1 + g, y), claim = Math.max(hb * (1 + deel * (Wy / W - 1)), hb * Math.pow(1 + bodem, y)), aS = saldoOp(y);
     const ruimte = fin === 'a' ? maxHyp({ ink: ink * Math.pow(1 + inkg, y), single, rente, rvp, label }).max - aS - 1000 : Infinity;
     const koop = Math.min(Math.max(20000, stap), claim, Math.max(0, ruimte));
     if (koop < Math.min(20000, claim) - 0.5) { steps.push({ y, uitgesteld: true }); continue; }

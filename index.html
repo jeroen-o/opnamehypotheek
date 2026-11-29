@@ -537,14 +537,18 @@ html:not(.locked) #gate{display:none}
         <div class="fg"><label>Verwachte inkomensstijging p.j. (ingroeipad)</label><div class="pctw"><input type="number" id="i_inkg" value="2" step="0.5"></div></div>
       </div></div>
 
-      <div class="card"><h2 class="or">B-deel vergoeding (bodem)</h2><div class="bd">
+      <div class="card"><h2 class="or">B-deel vergoeding (variant)</h2><div class="bd">
+        <div class="fg"><label>Variant leningdeel B</label><select id="i_bvar"><option value="v5">Bodemrente 5% · 0% van de waardestijging</option><option value="v2" selected>Bodemrente 2% · 50% van de waardestijging</option><option value="v0">Bodemrente 0% · 120% van de waardestijging</option><option value="eigen">Eigen instelling</option></select></div>
+        <div id="i_beigw" hidden>
         <div class="fg"><label>Bodemrente</label><select id="i_bmode"><option value="eigen">Eigen percentage (basis + opslag)</option><option value="rente">Gelijk aan rente A-deel</option></select></div>
         <div class="row3" id="i_bbw">
           <div class="fg"><label>Basis</label><div class="pctw"><input type="number" id="i_bb" value="4.5" step="0.05"></div></div>
           <div class="fg"><label>Opslag</label><div class="pctw"><input type="number" id="i_bo" value="0.5" step="0.05"></div></div>
           <div class="fg"><label>Bodem</label><input type="text" id="i_bt" readonly></div>
         </div>
-        <div class="hint" style="font-size:11.5px;color:var(--muted)">Overnameprijs/afdracht = max(aandeel × woningwaarde, hoofdsom × (1 + bodem)<sup>t</sup>).</div>
+        <div class="fg"><label>Deel van de waardestijging voor de geldverstrekker</label><div class="pctw"><input type="number" id="i_bdeel" value="100" step="5" min="0" max="200"></div></div>
+        </div>
+        <div class="hint" style="font-size:11.5px;color:var(--muted)">Afrekening = max(hoofdsom + deel × waardestijging over het B-deel, hoofdsom × (1 + bodem)<sup>t</sup>).</div>
         <div class="hint" id="i_bvb" style="font-size:11.5px;margin-top:6px"></div>
       </div></div>
     </div>
@@ -552,10 +556,11 @@ html:not(.locked) #gate{display:none}
     <div class="res" id="i_res">
       <div class="hero2" id="i_hero"></div>
       <div class="kpis" id="i_kpis"></div>
-      <div class="rnav" data-p="i"><button data-t="i_s_toets">Toetsing</button><button data-t="i_s_eigen">Eigen geld</button><button data-t="i_s_last">Maximale hypotheek &amp; maandlasten</button><button data-t="i_s_chart">Grafiek</button><button data-t="i_s_pad">Ingroeipad</button></div>
+      <div class="rnav" data-p="i"><button data-t="i_s_toets">Toetsing</button><button data-t="i_s_eigen">Eigen geld</button><button data-t="i_s_bvar">Varianten B-deel</button><button data-t="i_s_last">Maximale hypotheek &amp; maandlasten</button><button data-t="i_s_chart">Grafiek</button><button data-t="i_s_pad">Ingroeipad</button></div>
       <div class="card" id="i_s_toets"><h2><span>Toetsing Trhk 2027 &amp; NHG 2027</span></h2><div class="bd"><div class="checks cols" id="i_checks"></div></div></div>
       <div class="box afm" id="i_afm"></div>
       <div class="card" id="i_s_eigen"><h2>Hoeveel eigen geld is minimaal nodig?</h2><div class="bd np"><table class="t" id="i_eigtbl"></table></div></div>
+      <div class="card" id="i_s_bvar"><h2 class="or">Varianten B-deel: afrekening na 10 jaar</h2><div class="bd np"><table class="t" id="i_bvartbl"></table></div></div>
       <div class="two" id="i_s_last">
         <div class="card"><h2>Maximale hypotheek op inkomen</h2><div class="bd np"><table class="t" id="i_maxtbl"></table></div></div>
         <div class="card"><h2>Maandlasten jaar 1</h2><div class="bd np"><table class="t" id="i_maand"></table></div></div>
@@ -852,6 +857,14 @@ function setNormjaar(j){ NORM = Object.assign({}, BASIS, NORMS[j]); FL = FLS[j];
 setNormjaar(2027);
 // Leeftijdsstaffel opnamehypotheek (productvoorwaarde, geen wettelijke norm)
 function staffelPct(age){ return age<70?20: age<75?25: age<80?30: age<85?35: 40; }
+// Varianten leningdeel B (productvoorwaarde): bodemrente en deel van de waardestijging voor de geldverstrekker
+const BVAR = {v5:{bodem:0.05, deel:0, n:'Bodemrente 5% · 0% van de waardestijging'}, v2:{bodem:0.02, deel:0.5, n:'Bodemrente 2% · 50% van de waardestijging'}, v0:{bodem:0, deel:1.2, n:'Bodemrente 0% · 120% van de waardestijging'}};
+// Afrekening B-deel = max(hoofdsom + deel × waardestijging over het B-deel, hoofdsom × (1 + bodem)^t); groeiF = Wt / W0
+function bWaarde(hoofd, groeiF, deel, bodem, t){ const markt=hoofd*(1+deel*(groeiF-1)), bod=hoofd*Math.pow(1+bodem,t); return {markt, bod, claim:Math.max(markt,bod)}; }
+function bFormuleTekst(deel, bodem){ return deel>0 ? `het hoogste van: de hoofdsom plus ${Math.round(deel*100)}% van de waardestijging over het B-deel, of de hoofdsom plus een bodemrente van ${String((bodem*100).toFixed(2)).replace('.',',')}% per jaar (samengesteld)` : `de hoofdsom plus een bodemrente van ${String((bodem*100).toFixed(2)).replace('.',',')}% per jaar (samengesteld); de waardestijging blijft volledig voor jou`; }
+function bVarNaam(L){ return L.bvar==='eigen' ? `eigen instelling (bodemrente ${String((L.bodem*100).toFixed(2)).replace('.',',')}% · ${Math.round(L.deel*100)}% van de waardestijging)` : BVAR[L.bvar].n; }
+// Omslagpunt: jaarlijkse waardestijging waarboven het deel van de waardestijging de bodem overtreft (na t jaar)
+function bOmslag(deel, bodem, t){ if(deel<=0) return null; return Math.pow(1+(Math.pow(1+bodem,t)-1)/deel, 1/t)-1; }
 
 // =================================================================
 // HULPFUNCTIES
@@ -954,11 +967,13 @@ function calcIngroei(){
   const single=$('i_single').checked, aow=$('i_aow').checked, studie=val('i_ver'), inkg=val('i_inkg')/100;
   const aow10=!aow && $('i_aow10').checked, inkNa=val('i_na1')+val('i_na2');
   $('i_aow10').disabled=aow; $('i_aowna').hidden=!aow10;
+  const bvar=$('i_bvar').value; $('i_beigw').hidden = bvar!=='eigen';
   const bmode=$('i_bmode').value;
-  const bodem = bmode==='rente' ? val('i_rente')/100 : (val('i_bb')+val('i_bo'))/100;
+  const bodem = bvar!=='eigen' ? BVAR[bvar].bodem : bmode==='rente' ? val('i_rente')/100 : (val('i_bb')+val('i_bo'))/100;
+  const deel = bvar!=='eigen' ? BVAR[bvar].deel : Math.max(0, val('i_bdeel'))/100;
   $('i_bt').value=pct(bodem*100,2); $('i_bbw').querySelectorAll('#i_bb,#i_bo').forEach(el=>el.disabled = bmode==='rente');
-  { const Bv=val('i_w')*val('i_bpct')/100, w10=Bv*1.10, b1=Bv*(1+bodem);
-    $('i_bvb').innerHTML = `Voorbeeld: B-deel ${eur(Bv)}. Stijgt de woning in een jaar 10%, dan ontvangt de geldverstrekker 10% over het B-deel: ${eur(w10-Bv)} (afdracht ${eur(w10)}). Bij een lagere stijging geldt minimaal de bodem van ${pct(bodem*100,2)}: ${eur(b1-Bv)} na 1 jaar. Dit geldt bij overname door de eigenaar én bij verkoop aan een derde.`; }
+  { const Bv=val('i_w')*val('i_bpct')/100, st=Bv*0.10, vd=deel*st, b1=Bv*bodem;
+    $('i_bvb').innerHTML = `Voorbeeld: B-deel ${eur(Bv)}. Stijgt de woning in een jaar 10%, dan is de waardestijging over het B-deel ${eur(st)}; de geldverstrekker krijgt daarvan ${pct(deel*100,0)}: ${eur(vd)}. De bodem van ${pct(bodem*100,2)} is ${eur(b1)}. De afdracht is het hoogste: ${eur(Bv+Math.max(vd,b1))}. Dit geldt bij overname door de eigenaar én bij verkoop aan een derde.`; }
 
   const B = W*bpct;
   const mh = aow10 ? maxHypotheekAow({inkomen, alleenstaand:single, rente, rvp, label, ebv, studie}, inkNa) : maxHypotheek({inkomen, aow, alleenstaand:single, rente, rvp, label, ebv, studie});
@@ -1009,7 +1024,7 @@ function calcIngroei(){
   $('i_kpis').innerHTML =
     kpi('A-deel (lening)', eur(A), pct(A/W*100,1)+' van marktwaarde') +
     kpi('B-deel (participatie)', eur(B), pct(bpct*100,0)+' · geen maandlast', true) +
-    kpi('B-deel na 10 jaar', eur(Math.max(bpct*W*Math.pow(1+g,10), B*Math.pow(1+bodem,10))), 'afrekening bij overname of verkoop', true) +
+    kpi('B-deel na 10 jaar', eur(bWaarde(B,Math.pow(1+g,10),deel,bodem,10).claim), 'afrekening bij overname of verkoop', true) +
     kpi('Max. hypotheek inkomen', eur(mh.max), 'Financieringslast '+pct(mh.flp,1)+' · toets '+pct(tr,2));
 
   const pctA=(1-bpct)*100;
@@ -1056,6 +1071,12 @@ function calcIngroei(){
     if(!eigAuto) e+=`<tr><td>Ingevulde eigen inbreng voor de woning</td><td>${eur(eigen)}${eigen+0.5<nodig?' <span class="tag">te laag</span>':''}</td></tr>`;
     e+=`<tr><td colspan="2" class="note" style="text-align:left;color:var(--muted);font-size:12px">Kosten koper kunnen niet worden meegefinancierd: de lening mag niet hoger zijn dan de woningwaarde (Trhk; NHG C.6.1). Overdrachtsbelasting 2027: 2% voor een eigen woning; starters van 18 tot 35 jaar die voor het eerst kopen betalen 0% bij een woningwaarde tot € 615.000 (eenmalig). Houd daarnaast een buffer aan voor onvoorziene kosten.</td></tr>`;
     $('i_eigtbl').innerHTML=e; }
+  { const GS=[0,0.02,0.04,0.06], H=10, rows=Object.entries(BVAR).map(([k,v])=>({k,...v}));
+    if(bvar==='eigen') rows.push({k:'eigen', bodem, deel, n:'Eigen instelling'});
+    let v=`<tr><th>Variant (B-deel ${eur(B)})</th>${GS.map(x=>`<th>${pct(x*100,0)} p.j.</th>`).join('')}<th>Jouw aanname ${pct(g*100,1)}</th><th>Bodem bepalend tot</th></tr>`;
+    rows.forEach(r=>{ const om=bOmslag(r.deel,r.bodem,H); v+=`<tr class="${r.k===bvar?'hl':''}"><td style="text-align:left">${r.n}${r.k===bvar?' <span class="tag n">gekozen</span>':''}</td>${GS.map(x=>`<td>${eur(bWaarde(B,Math.pow(1+x,H),r.deel,r.bodem,H).claim)}</td>`).join('')}<td><b>${eur(bWaarde(B,Math.pow(1+g,H),r.deel,r.bodem,H).claim)}</b></td><td>${om===null?'altijd':om<=1e-9?'alleen bij waardedaling':pct(om*100,1)+' p.j.'}</td></tr>`; });
+    v+=`<tr><td colspan="${GS.length+3}" style="text-align:left;color:var(--muted);font-size:12px">Afrekening van het B-deel na ${H} jaar zonder tussentijdse overname, bij verschillende jaarlijkse waardestijgingen. Afrekening = het hoogste van de hoofdsom plus het deel van de waardestijging over het B-deel, of de hoofdsom met de bodemrente. Bij waardedaling is de bodem bepalend. Varianten zijn productvoorwaarden, geen wettelijke normen.</td></tr>`;
+    $('i_bvartbl').innerHTML=v; labelize('i_bvartbl'); }
 
   $('i_afm').innerHTML = afmBox(`⚠ AFM/compliance — B-deel in de leencapaciteit.`, ` Art. 3 Trhk toetst de financieringslast over het <i>totale</i> hypothecair krediet op annuïtaire basis. Wordt het B-deel juridisch als hypothecair krediet gekwalificeerd, dan telt het mee en is de extra koopkracht niet beschikbaar (strikte toets hierboven). De weergegeven "koopkracht met B-deel" is een <b>productaanname</b> die bevestiging door de AFM/juridische toets vereist vóór gebruik in klantuitingen. Ook het B-deel is niet kosteloos: de bodemvergoeding van ${pct(bodem*100,2)} p.j. samengesteld wordt bij overname of verkoop afgerekend.`);
 
@@ -1083,7 +1104,7 @@ function calcIngroei(){
     // A-saldo incl. eerdere verhogingen (elk met eigen 30-jr schema vanaf moment verhoging, rest looptijd)
     let aSaldo = y===0? A : sch[y-1]? sch[y-1].saldo : 0;
     for(const e of extraA){ const t=y-e.jaar; if(t>0){ const s=schema(e.bedrag, rente, Math.max(1,30-e.jaar), afl); aSaldo += s[Math.min(t,s.length)-1].saldo; } else if(t===0) aSaldo+=e.bedrag; }
-    const markt = frac*Wy, bod = restBHoofd*Math.pow(1+bodem,y), claim = frac>0? Math.max(markt,bod):0;
+    const markt = restBHoofd*(1+deel*(Wy/W-1)), bod = restBHoofd*Math.pow(1+bodem,y), claim = frac>0? Math.max(markt,bod):0;
     if(y>=start && (y-start)%2===0 && frac>1e-9 && y<30){
       const ink = inkomen*Math.pow(1+inkg,y);
       const mhY = aow10 ? maxHypotheekAow({inkomen:ink, alleenstaand:single, rente, rvp, label, ebv:0, studie}, inkNa) : maxHypotheek({inkomen:ink, aow, alleenstaand:single, rente, rvp, label, ebv:0, studie});
@@ -1110,15 +1131,15 @@ function calcIngroei(){
         if(frac<1e-6){ frac=0; }
       }
     }
-    series.w.push(Wy); series.a.push(aSaldo); series.b.push(frac>0? Math.max(frac*Wy, restBHoofd*Math.pow(1+bodem,y)) : 0);
+    series.w.push(Wy); series.a.push(aSaldo); series.b.push(frac>0? Math.max(restBHoofd*(1+deel*(Wy/W-1)), restBHoofd*Math.pow(1+bodem,y)) : 0);
   }
-  const bOpen30 = frac>1e-9 ? Math.max(frac*W*Math.pow(1+g,30), restBHoofd*Math.pow(1+bodem,30)) : 0;
+  const bOpen30 = frac>1e-9 ? Math.max(restBHoofd*(1+deel*(Math.pow(1+g,30)-1)), restBHoofd*Math.pow(1+bodem,30)) : 0;
   if(bOpen30>0) padRows+=`<tr style="background:var(--bad-l)"><td>Na 30 jaar</td><td colspan="8" style="text-align:left">Nog niet volledig ingegroeid: aandeel geldverstrekker ${pct(frac*100,1)}, afrekening ${eur(bOpen30)} bij overname of verkoop.</td></tr>`;
   $('i_pad').innerHTML = `<tr><th>Moment</th><th>Woningwaarde</th><th>Waarde B-deel</th><th>Aandeel bank</th><th>Overname</th><th>Prijsbasis</th><th>Extra bruto/mnd</th><th>A-deel na</th><th>Toets</th></tr>` + (padRows||`<tr><td colspan="9">Geen overnames (B-deel 0%).</td></tr>`) +
     `<tr><td colspan="9" style="text-align:left;color:var(--muted);font-size:12px">Via het A-deel wordt per stap maximaal het ingestelde bedrag overgenomen, en niet meer dan de leenruimte: maximale hypotheek bij geïndexeerd inkomen (+${pct(inkg*100,1)} p.j.), huidige normen en rente, min het A-deel en de kosten. Is die ruimte kleiner dan € 20.000 (of het restant), dan wordt de stap uitgesteld. Overnameprijs = max(aandeel × woningwaarde, resterende hoofdsom × (1 + bodem)<sup>t</sup>); € ${NF0.format(ADMIN)} kosten per overname${fin==='a'?' meegefinancierd':''}.</td></tr>`; labelize('i_pad');
 
   $('i_mb1').textContent=eur(nettoM); const mb2=$('i_mb2'); mb2.textContent=eur(mh.max); mb2.className=okA?'ok':'bad';
-  LAST.ing = {W, eigen, bpct, B, A, totaal, g, rente, rvp, afl, inkomen, single, aow, label, mh, nettoM, brutoM, regNetto, regBruto, bodem, eigenInbreng:eigen, eigNodig:Math.max(0, W + ebv - B - mh.max), ovb, nhgProv, kkPosten, kkBekend, kkOpAanvraag, minEigen, starter, metNhg, steps:stepsArr, bOpen30, fracEind:frac, stap, fin, series, okA, okAB, okLtv, ltv, nhgGrens, okNhgGrens};
+  LAST.ing = {W, eigen, bpct, B, A, totaal, g, rente, rvp, afl, inkomen, single, aow, label, mh, nettoM, brutoM, regNetto, regBruto, bodem, deel, bvar, eigenInbreng:eigen, eigNodig:Math.max(0, W + ebv - B - mh.max), ovb, nhgProv, kkPosten, kkBekend, kkOpAanvraag, minEigen, starter, metNhg, steps:stepsArr, bOpen30, fracEind:frac, stap, fin, series, okA, okAB, okLtv, ltv, nhgGrens, okNhgGrens};
   lineChart('i_chart','i_leg', series.w.map((_,i)=>'jr '+i), [
     {name:'Woningwaarde', color:'#253659', data:series.w, fill:true},
     {name:'A-deel saldo', color:'#5b7bc0', data:series.a},
@@ -1326,7 +1347,7 @@ function rKp(items){ return `<div class="kp">${items.map(([k,v,o])=>`<div class=
 
 function rapportIngroei(){
   const L=LAST.ing, okAll=L.okA&&L.okLtv;
-  const W10=L.W*Math.pow(1+L.g,10), afr10=Math.max(L.bpct*W10, L.B*Math.pow(1+L.bodem,10));
+  const W10=L.W*Math.pow(1+L.g,10), afr10=bWaarde(L.B,W10/L.W,L.deel,L.bodem,10).claim;
   return `
   <section><h2>1. Samenvatting</h2>
     <div class="verdict ${okAll?'ok':'bad'}">${okAll?'✓ Deze woning past met de Ingroeihypotheek':'✕ Deze woning past niet binnen de normen'}</div>
@@ -1334,7 +1355,7 @@ function rapportIngroei(){
     <p class="uitleg">De woning van ${eur(L.W)} wordt gefinancierd met een gewone hypotheek (A-deel) van ${eur(L.A)} en een B-deel van ${eur(L.B)} waarin de geldverstrekker meedeelt in de woningwaarde. Over het A-deel betaal je rente en aflossing; de netto maandlast in het eerste jaar is ${eur(L.nettoM)} (bruto ${eur(L.brutoM)}). Dat is ${eur(L.regNetto-L.nettoM)} per maand lager dan bij een gewone hypotheek voor de hele woning. Over het B-deel betaal je geen maandlasten, maar wel een vergoeding bij overname of verkoop.</p></section>
   <section><h2>2. Uitgangspunten</h2><p class="uitleg">De berekening is gebaseerd op de volgende ingevulde gegevens.</p>${rapportInvoer('i')}</section>
   <section><h2>3. Hoe werkt de Ingroeihypotheek?</h2>
-    <p class="uitleg"><b>A-deel:</b> een gewone hypotheek met rente en aflossing en hypotheekrenteaftrek, getoetst op inkomen en woningwaarde. <b>B-deel:</b> de geldverstrekker financiert ${pct(L.bpct*100,0)} van de woning mee en krijgt daarvoor hetzelfde aandeel in de woningwaarde. Bij overname of verkoop betaal je het hoogste van: het aandeel van de geldverstrekker in de dan geldende woningwaarde, of de oorspronkelijke hoofdsom plus een bodemvergoeding van ${pct(L.bodem*100,2)} per jaar (samengesteld). Na 10 jaar is dat in dit voorbeeld ${eur(afr10)}. Elke 2 jaar kun je een deel van het B-deel overnemen (minimaal € 20.000, € 1.000 kosten per keer).</p></section>
+    <p class="uitleg"><b>A-deel:</b> een gewone hypotheek met rente en aflossing en hypotheekrenteaftrek, getoetst op inkomen en woningwaarde. <b>B-deel:</b> de geldverstrekker financiert ${pct(L.bpct*100,0)} van de woning mee (variant: ${bVarNaam(L)}). Bij overname of verkoop betaal je ${bFormuleTekst(L.deel,L.bodem)}. Na 10 jaar is dat in dit voorbeeld ${eur(afr10)}. Elke 2 jaar kun je een deel van het B-deel overnemen (minimaal € 20.000, € 1.000 kosten per keer).</p></section>
   <section><h2>4. Toetsing aan de normen 2027</h2>
     <p class="uitleg">De inkomenstoets volgt de Tijdelijke regeling hypothecair krediet 2027: toetsinkomen × financieringslastpercentage (Nibud-tabel) geeft de maximale bruto maandlast; die wordt omgerekend naar een maximale hypotheek met een annuïteit over 30 jaar tegen de toetsrente (bij een rentevaste periode korter dan 10 jaar minimaal 5%). Daarnaast mag de lening niet hoger zijn dan de woningwaarde en geldt voor NHG een grens van € 500.000.</p>
     <div>${$('i_checks').innerHTML}</div></section>
@@ -1487,14 +1508,15 @@ const UITLEG = {
     L => `De onderwerpen die aan bod komen: van de vraag hoeveel je mag lenen tot de risico's en voor wie deze hypotheek geschikt is.`,
     L => `Hoeveel je mag lenen, volgt uit de wettelijke leennormen (Trhk 2027, op advies van het Nibud). Bij een toetsinkomen van ${eur(L.inkomen)} is de maximale hypotheek ${eur(L.mh.max)}.${L.W>L.mh.max?' De woning van '+eur(L.W)+' is daarmee '+eur(L.W-L.mh.max)+' te duur voor een gewone hypotheek.':' De woning past binnen die norm.'}`,
     L => `Voor deze woning is minimaal ${eur(L.minEigen)} eigen geld nodig${L.kkOpAanvraag.length?', plus de kosten die nog op aanvraag zijn':''}: ${eur(L.eigNodig)} voor de woning zelf (het deel dat het A-deel en het B-deel niet dekken) en ${eur(L.kkBekend)} aan bekende kosten koper, waaronder ${L.ovb>0?eur(L.ovb)+' overdrachtsbelasting (2%)':'geen overdrachtsbelasting dankzij de startersvrijstelling'}. Kosten koper kunnen niet worden meegefinancierd.`,
-    L => `De financiering bestaat uit twee delen. Het A-deel (${eur(L.A)}) is een gewone hypotheek met rente en aflossing. Voor het B-deel (${eur(L.B)}) financiert de geldverstrekker mee; daarvoor krijgt die een aandeel van ${pct(L.bpct*100,0)} in de woningwaarde. Over het B-deel betaal je geen maandlasten.`,
+    L => `De financiering bestaat uit twee delen. Het A-deel (${eur(L.A)}) is een gewone hypotheek met rente en aflossing. Voor het B-deel (${eur(L.B)}) financiert de geldverstrekker mee; daarvoor ontvangt die bij overname of verkoop een vergoeding (${bVarNaam(L)}). Over het B-deel betaal je geen maandlasten.`,
     L => `Omdat je alleen over het A-deel rente en aflossing betaalt, is de netto maandlast ${eur(L.nettoM)} in het eerste jaar: ${eur(L.regNetto-L.nettoM)} lager dan bij een gewone hypotheek voor de hele woning. Lagere maandlasten betekenen niet dat het goedkoper is: de kosten van het B-deel komen bij overname of verkoop.`,
-    L => `Bij overname of verkoop betaal je voor het B-deel het hoogste van twee bedragen: het aandeel van de geldverstrekker in de dan geldende woningwaarde, of de oorspronkelijke hoofdsom plus ${pct(L.bodem*100,2)} per jaar (de bodem). Bij een lage waardestijging bepaalt de bodem de prijs, bij een hoge waardestijging het aandeel in de waarde.`,
+    L => `Bij overname of verkoop betaal je voor het B-deel ${bFormuleTekst(L.deel,L.bodem)}. ${L.deel>0&&L.bodem>0?'Bij een lage waardestijging bepaalt de bodem de prijs, bij een hoge waardestijging het deel van de waardestijging.':L.deel>0?'Zonder bodemrente betaal je bij een gelijkblijvende of dalende waarde alleen de hoofdsom terug.':''}`,
+    L => `Er zijn drie varianten voor het B-deel: een bodemrente van 5% zonder deling in de waardestijging, een bodemrente van 2% met 50% van de waardestijging, of geen bodemrente met 120% van de waardestijging. Welke variant voordeliger is, hangt af van hoe hard de woning in waarde stijgt. In dit voorbeeld: ${bVarNaam(L)}.`,
     L => `Elke 2 jaar kun je een deel van het B-deel overnemen, minimaal € 20.000 per keer en met € 1.000 kosten. Je kunt dat betalen uit eigen geld of via een verhoging van het A-deel. Elke verhoging wordt opnieuw getoetst op je inkomen; overnemen is dus niet gegarandeerd.`,
     L => `Verkoop je de woning, dan los je het A-deel af en ontvangt de geldverstrekker de afrekening van het B-deel. Wat overblijft, is voor jou. Het voorbeeld gaat uit van verkoop na 10 jaar zonder tussentijdse overnames en vóór verkoopkosten.`,
     L => `De lening is getoetst op de normen van 2027: inkomen, woningwaarde en de NHG-grens. Let op: of het B-deel buiten de inkomenstoets mag blijven, moet juridisch nog worden bevestigd. Telt het wel mee, dan kan de lening niet passen.`,
     L => `De Ingroeihypotheek past vooral bij mensen die langer in de woning willen blijven en een groeiend inkomen verwachten. Minder geschikt als je snel wilt verhuizen of de volledige waardestijging zelf wilt houden.`,
-    L => `Belangrijke risico's: je deelt de waardestijging, bij een lage waardeontwikkeling betaal je minimaal de bodemvergoeding, overnemen is niet gegarandeerd en de rente op het A-deel kan na de rentevaste periode stijgen.`,
+    L => `Belangrijke risico's: ${L.deel>0?'je deelt '+pct(L.deel*100,0)+' van de waardestijging over het B-deel':'je betaalt een vaste bodemrente van '+pct(L.bodem*100,2)+' per jaar, ook als de woning niet in waarde stijgt'}${L.deel>0&&L.bodem>0?', bij een lage waardeontwikkeling betaal je minimaal de bodemrente':''}, overnemen is niet gegarandeerd en de rente op het A-deel kan na de rentevaste periode stijgen.`,
     L => `Kort samengevat: meer woning binnen de leennorm met een lagere maandlast, maar het B-deel is niet gratis en wordt later afgerekend. Stap voor stap kun je volledig eigenaar worden.`,
     L => `Wil je je eigen situatie doorrekenen? Gebruik de rekentool en bespreek de uitkomst met je adviseur. Deze berekening is geen advies of aanbod.`,
   ],
@@ -1571,11 +1593,11 @@ function buildIngroeiDeck(){
   const bp = pct(L.bpct*100,0), ap = pct((1-L.bpct)*100,0);
   const tekort = L.W - L.mh.max;
   const y10 = 10, W10 = L.W*Math.pow(1+L.g,y10);
-  const markt10 = L.bpct*W10, bod10 = L.B*Math.pow(1+L.bodem,y10), afr10 = Math.max(markt10,bod10);
+  const {markt:markt10, bod:bod10, claim:afr10} = bWaarde(L.B, W10/L.W, L.deel, L.bodem, y10);
   const aSch = schema(L.A, L.rente, 30, L.afl), a10 = aSch[y10-1].saldo;
   const netto10 = W10 - a10 - afr10;
   const yrs = Array.from({length:21},(_,i)=>i);
-  const marktS = yrs.map(t=>L.bpct*L.W*Math.pow(1+L.g,t)), bodS = yrs.map(t=>L.B*Math.pow(1+L.bodem,t));
+  const marktS = yrs.map(t=>L.B*(1+L.deel*(Math.pow(1+L.g,t)-1))), bodS = yrs.map(t=>L.B*Math.pow(1+L.bodem,t));
   // eigendomsaandeel in de tijd volgens ingroeipad
   const own = yrs.map(t=>{ let f=L.bpct; L.steps.forEach(s=>{ if(s.y<=t) f=s.nieuwFrac; }); return (1-f)*100; });
   const echte = L.steps.filter(s=>!s.uitgesteld); const laatste = echte.length ? echte[echte.length-1] : null;
@@ -1583,7 +1605,7 @@ function buildIngroeiDeck(){
   S.push({cls:'cover', html:`<img class="lg" src="${LOGO_SRC()}" alt="WoonFixx">${HOUSE_SVG()}<div class="kicker">Presentatie</div><h2>De Ingroei&shy;hypotheek</h2><p class="lead">Kopen met een gewone hypotheek plus een deel waarin de geldverstrekker meedeelt in de woningwaarde, en stap voor stap zelf volledig eigenaar worden.</p>
     <div class="chips">${chip('Woningwaarde',eur(L.W))}${chip('Netto maandlast',eur(L.nettoM),true)}${chip('B-deel',bp+' · '+eur(L.B))}</div>`,
     notes:'Welkom. Deze presentatie rekent met de gegevens die in de rekentool zijn ingevuld. Benadruk dat het om een rekenvoorbeeld gaat en niet om advies.'});
-  S.push({html:`${head('Agenda','Wat we bespreken')}<div class="body"><ol class="agenda"><li>De uitdaging</li><li>Eigen geld</li><li>Zo werkt het</li><li>Maandlasten</li><li>Wat kost het B-deel?</li><li>Stap voor stap ingroeien</li><li>Verkopen of verhuizen</li><li>Toetsing 2027</li><li>Risico's en geschiktheid</li></ol></div>`,
+  S.push({html:`${head('Agenda','Wat we bespreken')}<div class="body"><ol class="agenda"><li>De uitdaging</li><li>Eigen geld</li><li>Zo werkt het</li><li>Maandlasten</li><li>Wat kost het B-deel?</li><li>Drie varianten</li><li>Stap voor stap ingroeien</li><li>Verkopen of verhuizen</li><li>Toetsing 2027</li><li>Risico's en geschiktheid</li></ol></div>`,
     notes:'Geef een overzicht. Vraag vooraf naar de woonwensen en verwachtingen over inkomen en verhuizen.'});
   S.push({html:`${head('De uitdaging','Het inkomen bepaalt hoeveel je mag lenen','Volgens de leennormen 2027 (Trhk, op advies van het Nibud) hoort bij dit inkomen een maximale hypotheek. Past de woning daar niet in, dan is een gewone hypotheek niet genoeg.')}
     <div class="body"><div class="sgrid c3">${big('Toetsinkomen', eur(L.inkomen), L.single?'alleenstaand':'huishouden')}${big('Maximale hypotheek', eur(L.mh.max), 'financieringslast '+pct(L.mh.flp,1)+' · toetsrente '+pct(L.mh.tr,2),'n')}${big('Woningwaarde', eur(L.W), tekort>0? 'tekort '+eur(tekort) : 'past binnen de norm','o')}</div>
@@ -1607,11 +1629,18 @@ function buildIngroeiDeck(){
     ${big('Lagere maandlast', eur(L.regNetto-L.nettoM), 'per maand, jaar 1 (bruto '+eur(L.brutoM)+' vs '+eur(L.regBruto)+')','o')}</div>
     <div class="warnbox"><b>Let op:</b> een lagere maandlast betekent niet dat het goedkoper is. Over het B-deel bouw je een vergoeding op die bij overname of verkoop wordt afgerekend.</div></div>`,
     notes:'Netto is na hypotheekrenteaftrek en eigenwoningforfait volgens de tarieven van 2027. Benadruk de waarschuwing: de kosten van het B-deel komen later.'});
-  S.push({html:`${head('Wat kost het B-deel?','Afrekening: aandeel in de waarde, met een bodem')}
-    <div class="body"><div class="formula">Afrekening = het hoogste van <em>${bp} × woningwaarde</em> of <em>${eur(L.B)} × (1 + ${pct(L.bodem*100,2)})<sup>jaren</sup></em></div>
-    <div class="sgrid c2w" style="flex:1;min-height:0">${sChart(yrs.map(t=>'jr '+t),[{name:'Aandeel × woningwaarde ('+pct(L.g*100,1)+' p.j.)',color:'#253659',data:marktS},{name:'Bodem ('+pct(L.bodem*100,2)+' p.j.)',color:'#F6A21D',data:bodS,dash:true}],{mark:10,title:'B-deel ontwikkeling'})}
+  S.push({html:`${head('Wat kost het B-deel?', L.deel>0?(L.bodem>0?'Afrekening: deel van de waardestijging, met een bodem':'Afrekening: deel van de waardestijging, zonder bodem'):'Afrekening: vaste bodemrente')}
+    <div class="body"><div class="formula">Afrekening = ${L.deel>0?`het hoogste van <em>${eur(L.B)} + ${pct(L.deel*100,0)} × waardestijging over het B-deel</em> of `:''}<em>${eur(L.B)} × (1 + ${pct(L.bodem*100,2)})<sup>jaren</sup></em></div>
+    <div class="sgrid c2w" style="flex:1;min-height:0">${sChart(yrs.map(t=>'jr '+t),[{name:'Hoofdsom + '+pct(L.deel*100,0)+' van de waardestijging ('+pct(L.g*100,1)+' p.j.)',color:'#253659',data:marktS},{name:'Bodem ('+pct(L.bodem*100,2)+' p.j.)',color:'#F6A21D',data:bodS,dash:true}],{mark:10,title:'B-deel ontwikkeling'})}
     <div style="display:grid;gap:1.2cqw">${big('Afrekening na 10 jaar', eur(afr10), markt10>=bod10?'de waardestijging is bepalend':'de bodem is bepalend','o')}${big('Waarvan vergoeding', eur(afr10-L.B), 'boven de hoofdsom van '+eur(L.B),'sm')}</div></div></div>`,
     notes:'Bij een lage waardestijging is de bodem bepalend, bij een hoge waardestijging het aandeel in de waarde. In beide gevallen betaal je een vergoeding over het B-deel.'});
+  { const GS=[0,0.02,0.04,0.06], rows=Object.entries(BVAR).map(([k,v])=>({k,...v})); if(L.bvar==='eigen') rows.push({k:'eigen',bodem:L.bodem,deel:L.deel,n:'Eigen instelling'});
+  S.push({html:`${head('Varianten','Drie keuzes voor het B-deel','Afrekening van het B-deel van '+eur(L.B)+' na 10 jaar, bij verschillende jaarlijkse waardestijgingen.')}
+    <div class="body"><table class="stbl"><tr><th>Variant</th>${GS.map(x=>`<th>${pct(x*100,0)} p.j.</th>`).join('')}</tr>
+      ${rows.map(r=>`<tr${r.k===L.bvar?' style="background:var(--orange-l);font-weight:700"':''}><td>${r.n}${r.k===L.bvar?' · gekozen':''}</td>${GS.map(x=>`<td>${eur(bWaarde(L.B,Math.pow(1+x,10),r.deel,r.bodem,10).claim)}</td>`).join('')}</tr>`).join('')}
+    </table>
+    <div class="warnbox"><b>Vuistregel:</b> verwacht je weinig waardestijging, dan is een lage bodemrente gunstig; verwacht je veel waardestijging, dan is een vaste bodemrente zonder deling gunstiger.</div></div>`,
+    notes:'Bespreek de verwachting over de waardeontwikkeling. Bij 0% stijging is de variant zonder bodemrente het goedkoopst; bij hoge stijging de variant met 5% bodemrente zonder deling. Leg de keuze en de motivatie vast.'}); }
   S.push({html:`${head('Ingroeien','Stap voor stap volledig eigenaar','Elke 2 jaar een deel overnemen: minimaal € 20.000 per keer, € 1.000 kosten. Financieren via het A-deel kan als je dan door de toetsing komt.')}
     <div class="body"><div class="sgrid c2w" style="flex:1;min-height:0">${sChart(yrs.map(t=>'jr '+t),[{name:'Jouw eigendomsaandeel',color:'#1a8f5c',data:own,fill:true}],{pct:true,title:'Eigendomsaandeel'})}
     <div style="display:grid;gap:1.2cqw">${big('Overname per stap', eur(L.stap), L.fin==='a'?'gefinancierd via het A-deel':'uit eigen middelen')}${big(laatste&&laatste.nieuwFrac<1e-6?'Volledig eigenaar':'Na laatste stap', laatste? (laatste.nieuwFrac<1e-6?'jaar '+laatste.y:pct((1-laatste.nieuwFrac)*100,0)) : '—', laatste? 'A-deel dan '+eur(laatste.nieuwA) : 'geen overnames','n')}</div></div></div>`,
@@ -1636,8 +1665,8 @@ function buildIngroeiDeck(){
     notes:'Toets de geschiktheid aan de klantdoelstelling, horizon en risicobereidheid. Leg dit vast in het adviesrapport.'});
   S.push({html:`${head('Aandachtspunten','Risico\'s om te bespreken')}
     <div class="body"><div class="cards c3">
-      ${card('↗','Waardestijging delen','Stijgt de woning hard in waarde, dan wordt het B-deel duurder om over te nemen.','warn')}
-      ${card('%','Bodemvergoeding','Bij lage of negatieve waardeontwikkeling betaal je minimaal '+pct(L.bodem*100,2)+' per jaar over het B-deel.','warn')}
+      ${L.deel>0?card('↗','Waardestijging delen','De geldverstrekker krijgt '+pct(L.deel*100,0)+' van de waardestijging over het B-deel. Stijgt de woning hard in waarde, dan wordt het B-deel duurder om over te nemen.','warn'):card('↗','Vaste vergoeding','Je deelt niet in de waardestijging, maar betaalt '+pct(L.bodem*100,2)+' per jaar, ook als de woning niet stijgt.','warn')}
+      ${card('%','Bodemrente',L.bodem>0?'Bij lage of negatieve waardeontwikkeling betaal je minimaal '+pct(L.bodem*100,2)+' per jaar over het B-deel.':'Geen bodemrente: bij gelijkblijvende of dalende waarde betaal je alleen de hoofdsom terug.','warn')}
       ${card('?','Overnemen niet gegarandeerd','Een verhoging van het A-deel wordt opnieuw getoetst op inkomen en normen.','warn')}
       ${card('€','Rente','Na de rentevaste periode kan de rente op het A-deel stijgen.','warn')}
       ${card('§','Productvoorwaarden','Minimale overname, kosten en bodem zijn productafspraken, geen wettelijke normen.','warn')}
@@ -1647,7 +1676,7 @@ function buildIngroeiDeck(){
     <div class="body"><div class="takeaways">
       <div class="tk"><b>Meer woning binnen de norm</b><span>Alleen het A-deel van ${eur(L.A)} kent maandlasten.</span></div>
       <div class="tk"><b>Lagere maandlast</b><span>${eur(L.regNetto-L.nettoM)} per maand lager dan een gewone hypotheek (jaar 1).</span></div>
-      <div class="tk"><b>Niet gratis</b><span>Het B-deel wordt afgerekend tegen minimaal ${pct(L.bodem*100,2)} per jaar of het aandeel in de waarde.</span></div>
+      <div class="tk"><b>Niet gratis</b><span>Het B-deel wordt afgerekend: ${L.deel>0?(L.bodem>0?'minimaal '+pct(L.bodem*100,2)+' per jaar of '+pct(L.deel*100,0)+' van de waardestijging':pct(L.deel*100,0)+' van de waardestijging'):pct(L.bodem*100,2)+' per jaar'}.</span></div>
       <div class="tk"><b>Stap voor stap eigenaar</b><span>Elke 2 jaar overnemen, mits je dan door de toetsing komt.</span></div></div></div>`,
     notes:'Vat samen en vraag of er nog vragen zijn.'});
   S.push({cls:'cover', html:`<img class="lg" src="${LOGO_SRC()}" alt="WoonFixx">${HOUSE_SVG()}<div class="kicker">Volgende stap</div><h2>Bereken je eigen situatie</h2><p class="lead">Pas inkomen, woningwaarde, B-deel en rente aan in de rekentool. Deze presentatie rekent automatisch mee.</p><p style="margin-top:3%;position:relative;z-index:1"><a class="btn o" href="#ingroeihypotheek">Naar de rekentool →</a></p>`,
