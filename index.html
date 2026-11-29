@@ -602,11 +602,16 @@ html:not(.locked) #gate{display:none}
           <div class="fg"><label>Waardestijging p.j.</label><div class="pctw"><input type="number" id="o_g" value="3" step="0.25"></div><input type="range" class="rng" data-for="o_g" min="-2" max="8" step="0.25" aria-label="Waardestijging schuifregelaar"></div>
           <div class="fg"><label>Verwachte woonduur</label><select id="o_h"></select></div>
         </div>
+        <div class="fg"><label>Variant opnamedeel</label><select id="o_bvar"><option value="v5">Bodemrente 5% · 0% van de waardestijging</option><option value="v2" selected>Bodemrente 2% · 50% van de waardestijging</option><option value="v0">Bodemrente 0% · 120% van de waardestijging</option><option value="eigen">Eigen instelling</option></select></div>
+        <div id="o_beigw" hidden>
         <div class="row3">
           <div class="fg"><label>Basis</label><div class="pctw"><input type="number" id="o_bb" value="4.5" step="0.05"></div></div>
           <div class="fg"><label>Opslag</label><div class="pctw"><input type="number" id="o_bo" value="0.5" step="0.05"></div></div>
           <div class="fg"><label>Bodem</label><input type="text" id="o_bt" readonly></div>
         </div>
+        <div class="fg"><label>Deel van de waardestijging voor de geldverstrekker</label><div class="pctw"><input type="number" id="o_bdeel" value="100" step="5" min="0" max="200"></div></div>
+        </div>
+        <div class="hint" id="o_bvb" style="font-size:11.5px;margin:-4px 0 10px"></div>
         <div class="fg"><label>Garantiepremie (eenmalig)</label><div class="pctw"><input type="number" id="o_prem" value="1" step="0.1"></div></div>
       </div></div>
 
@@ -640,7 +645,7 @@ html:not(.locked) #gate{display:none}
     <div class="res" id="o_res">
       <div class="hero2 op" id="o_hero"></div>
       <div class="kpis" id="o_kpis"></div>
-      <div class="rnav" data-p="o"><button data-t="o_s_toets">Toetsing</button><button data-t="o_s_exit">Bij vertrek</button><button data-t="o_s_scen">Scenario's</button><button data-t="o_s_chart">Grafiek</button><button data-t="o_s_verg">Vergelijking</button></div>
+      <div class="rnav" data-p="o"><button data-t="o_s_toets">Toetsing</button><button data-t="o_s_exit">Bij vertrek</button><button data-t="o_s_bvar">Varianten</button><button data-t="o_s_scen">Scenario's</button><button data-t="o_s_chart">Grafiek</button><button data-t="o_s_verg">Vergelijking</button></div>
       <div class="card" id="o_s_toets"><h2><span>Toetsing Trhk 2027 &amp; NHG 2027</span></h2><div class="bd"><div class="checks cols" id="o_checks"></div></div></div>
       <div class="box afm" id="o_afm"></div>
       <div class="two" id="o_s_exit">
@@ -651,6 +656,7 @@ html:not(.locked) #gate{display:none}
           <div class="ap"><b>Restschuldgarantie</b>Voorwaardelijk: behoorlijk onderhoud, verzekering, geen verhuur of bezwaring zonder toestemming, marktconforme verkoop.</div>
         </div></div>
       </div>
+      <div class="card" id="o_s_bvar"><h2 class="or">Varianten opnamedeel: afrekening bij vertrek</h2><div class="bd np scroll"><table class="t" id="o_bvartbl"></table></div></div>
       <div class="card" id="o_s_scen"><h2 class="or">Exit-scenario's per horizon</h2><div class="bd np scroll"><table class="t" id="o_exit"></table></div></div>
       <div class="card" id="o_s_chart"><h2>Woningwaarde en vordering in de tijd</h2><div class="chart" id="o_chart"></div><div class="legend" id="o_leg"></div></div>
       <div class="card" id="o_s_verg"><h2>Vergelijking: opnamehypotheek vs. opeethypotheek</h2><div class="bd np scroll"><table class="t" id="o_verg"></table></div></div>
@@ -863,7 +869,7 @@ function staffelPct(age){ return age<70?20: age<75?25: age<80?30: age<85?35: 40;
 const BVAR = {v5:{bodem:0.05, deel:0, n:'Bodemrente 5% · 0% van de waardestijging'}, v2:{bodem:0.02, deel:0.5, n:'Bodemrente 2% · 50% van de waardestijging'}, v0:{bodem:0, deel:1.2, n:'Bodemrente 0% · 120% van de waardestijging'}};
 // Afrekening B-deel = max(hoofdsom + deel × waardestijging over het B-deel, hoofdsom × (1 + bodem)^t); groeiF = Wt / W0
 function bWaarde(hoofd, groeiF, deel, bodem, t){ const markt=hoofd*(1+deel*(groeiF-1)), bod=hoofd*Math.pow(1+bodem,t); return {markt, bod, claim:Math.max(markt,bod)}; }
-function bFormuleTekst(deel, bodem){ return deel>0 ? `het hoogste van: de hoofdsom plus ${Math.round(deel*100)}% van de waardestijging over het B-deel, of de hoofdsom plus een bodemrente van ${String((bodem*100).toFixed(2)).replace('.',',')}% per jaar (samengesteld)` : `de hoofdsom plus een bodemrente van ${String((bodem*100).toFixed(2)).replace('.',',')}% per jaar (samengesteld); de waardestijging blijft volledig voor jou`; }
+function bFormuleTekst(deel, bodem, hoofd='de hoofdsom', over='het B-deel'){ return deel>0 ? `het hoogste van: ${hoofd} plus ${Math.round(deel*100)}% van de waardestijging over ${over}, of ${hoofd} plus een bodemrente van ${String((bodem*100).toFixed(2)).replace('.',',')}% per jaar (samengesteld)` : `${hoofd} plus een bodemrente van ${String((bodem*100).toFixed(2)).replace('.',',')}% per jaar (samengesteld); de waardestijging blijft volledig voor jou`; }
 function bVarNaam(L){ return L.bvar==='eigen' ? `eigen instelling (bodemrente ${String((L.bodem*100).toFixed(2)).replace('.',',')}% · ${Math.round(L.deel*100)}% van de waardestijging)` : BVAR[L.bvar].n; }
 // Omslagpunt: jaarlijkse waardestijging waarboven het deel van de waardestijging de bodem overtreft (na t jaar)
 function bOmslag(deel, bodem, t){ if(deel<=0) return null; return Math.pow(1+(Math.pow(1+bodem,t)-1)/deel, 1/t)-1; }
@@ -1154,7 +1160,9 @@ function calcIngroei(){
 // =================================================================
 function calcOpname(){
   const W=val('o_w'), age=val('o_age'), O=val('o_opn'), g=val('o_g')/100, H=+$('o_h').value;
-  const bodem=(val('o_bb')+val('o_bo'))/100; $('o_bt').value=pct(bodem*100,2);
+  const obvar=$('o_bvar').value; $('o_beigw').hidden = obvar!=='eigen';
+  const bodem = obvar!=='eigen' ? BVAR[obvar].bodem : (val('o_bb')+val('o_bo'))/100; $('o_bt').value=pct(bodem*100,2);
+  const deel = obvar!=='eigen' ? BVAR[obvar].deel : Math.max(0,val('o_bdeel'))/100;
   const prem=val('o_prem')/100;
   const RS=val('o_rs'), rr=val('o_rr'), rvp=+$('o_rvp').value, afl=$('o_afl').value;
   const inkomen=val('o_ink1')+val('o_ink2'), single=$('o_single').checked, aow=$('o_aow').checked;
@@ -1183,7 +1191,7 @@ function calcOpname(){
   const avrOk = afl!=='avr' || RS <= W*NORM.nhg.avrMaxLtv;
 
   // Vordering per jaar
-  const claimAt = t => { const Wt=W*Math.pow(1+g,t); const raw=Math.max(share*Wt, O*Math.pow(1+bodem,t)); const rs=rsAt(t); const cap=Math.max(0,Wt-rs); return {Wt, rs, markt:share*Wt, bod:O*Math.pow(1+bodem,t), raw, claim:Math.min(raw,cap), capped: raw>cap}; };
+  const claimAt = (t, gg=g, dl=deel, bd=bodem) => { const Wt=W*Math.pow(1+gg,t); const b=bWaarde(O, Math.pow(1+gg,t), dl, bd, t); const rs=rsAt(t); const cap=Math.max(0,Wt-rs); return {Wt, rs, markt:b.markt, bod:b.bod, raw:b.claim, claim:Math.min(b.claim,cap), capped: b.claim>cap+0.5, tekort:Math.max(0,rs-Wt)}; };
   const c=claimAt(H);
   const netto = Math.max(0, c.Wt - c.claim - c.rs);
   const effR = O>0 && H>0 ? (Math.pow(c.claim/O,1/H)-1)*100 : 0;          // t.o.v. bruto opname (rendement geldverstrekker excl. premie)
@@ -1191,15 +1199,15 @@ function calcOpname(){
 
   $('o_kpis').innerHTML =
     kpi('Maximaal opneembaar', eur(spMax), sp+'% bij '+age+' jaar (staffel)', true) +
-    kpi('Aandeel bank', pct(share*100,1), 'van woningwaarde') +
+    kpi('Vergoeding', deel>0?pct(deel*100,0)+' van de stijging':pct(bodem*100,2)+' p.j.', deel>0?'over het opnamedeel · bodem '+pct(bodem*100,2)+' p.j.':'vaste bodemrente, geen deling') +
     kpi('Vordering na '+H+' jr', eur(c.claim), 'Kosten voor u: '+pct(effK,2)+' p.j. (o.b.v. netto uitkering)') +
     kpi('Netto voor u/erfgenamen', eur(netto), 'na '+H+' jaar, na aflossing restschuld');
 
-  const okO = okStaffel && okLtv;
-  $('o_hero').innerHTML = `<div class="h-main"><div class="verdict ${okO?'ok':'bad'}">${okO?'✓ Opname van '+eur(O)+' is mogelijk':'✕ Opname van '+eur(O)+' past niet binnen de voorwaarden'}</div>
+  const okO = okStaffel && okLtv && O>0;
+  $('o_hero').innerHTML = `<div class="h-main"><div class="verdict ${okO?'ok':'bad'}">${O<=0?'Vul een gewenste opname in':okO?'✓ Opname van '+eur(O)+' is mogelijk':'✕ Opname van '+eur(O)+' past niet binnen de voorwaarden'}</div>
     <div class="h-sub">Woningwaarde <b>${eur(W)}</b> · bestaande hypotheek <b>${eur(RS)}</b> · leeftijd jongste <b>${age} jaar</b></div>
     <div class="hbar"><div class="c" style="width:${Math.max(RS/W*100,6)}%" title="Bestaande hypotheek ${eur(RS)}"><span>${RS/W>0.25?'Hypotheek '+eur(RS):''}</span></div><div class="b" style="width:${Math.max(O/W*100,8)}%" title="Opname ${eur(O)}"><span>${O/W>0.25?'Opname '+eur(O):''}</span></div><div class="a" style="width:${Math.max((W-RS-O)/W*100,6)}%"><span>${(W-RS-O)/W>0.25?'Vrij '+eur(Math.max(0,W-RS-O)):''}</span></div></div>
-    <div class="h-leg"><span><i class="c"></i>Bestaande hypotheek ${eur(RS)}</span><span><i class="b"></i>Opname ${eur(O)} (${pct(share*100,1)} aandeel)</span><span><i class="a"></i>Blijft vrij ${eur(Math.max(0,W-RS-O))}</span></div></div>
+    <div class="h-leg"><span><i class="c"></i>Bestaande hypotheek ${eur(RS)}</span><span><i class="b"></i>Opname ${eur(O)} (${pct(share*100,1)} van de waarde)</span><span><i class="a"></i>Blijft vrij ${eur(Math.max(0,W-RS-O))}</span></div></div>
     <div class="h-side"><div class="k">Netto uitkering</div><div class="v">${eur(O*(1-prem))}</div><div class="s">afrekening na ${H} jaar ${eur(c.claim)} · kosten ${pct(effK,2)} p.j.</div></div>`;
   let k='';
   k+=check(okStaffel?'ok':'bad','Leeftijdsstaffel ('+sp+'% bij '+age+' jaar)', eur(spMax-O), okStaffel?'Ruimte binnen staffel':'Opname te hoog', false);
@@ -1210,29 +1218,30 @@ function calcOpname(){
   k+=check(okStrikt?'ok':'warn','Strikte toets: opname telt mee als krediet', eur(mh.max-totaal), 'Restschuld + opname annuïtair t.o.v. maximale hypotheek', !okStrikt);
   k+=check(nhgOk&&avrOk?'ok':'warn','NHG: restschuld ≤ '+eur(NORM.nhg.grens)+(afl==='avr'?', aflossingsvrij ≤ 50% waarde':''), nhgOk&&avrOk?'past':'let op', afl==='avr'?'Aflossingsvrij alleen voor bestaande eigenwoningschuld (C.6.7.1)':'', false);
   k+=check('warn','Opnamedeel (participatie) binnen NHG', 'niet standaard', 'NHG kent geen standaardregeling voor een participatie-/opnamedeel; restschuldgarantie is een productvoorwaarde, geen NHG-dekking.', true);
+  if(RS>W) k+=check('bad','Restschuld hoger dan woningwaarde', eur(RS-W)+' niet gedekt', 'De bestaande hypotheek is hoger dan de woningwaarde; er is geen overwaarde om op te nemen.', false);
   $('o_checks').innerHTML=k;
 
-  $('o_afm').innerHTML = afmBox(`⚠ AFM/compliance — toetsing en klantcommunicatie.`, ` Het opnamedeel heeft geen maandlasten, maar is wel hypothecair krediet met een uitgestelde vergoeding (minimaal ${pct(bodem*100,2)} p.j. samengesteld). Of het buiten de annuïtaire toetslast van art. 3 Trhk mag blijven, vergt juridische bevestiging (vergelijk verzilver-/opeethypotheek). Vermeld "geen maandlasten" nooit zonder de totale kosten bij vertrek; het risico op een misleidende uiting (Wft art. 4:19) is reëel. Leeftijdsstaffel en garantiepremie zijn productvoorwaarden.`);
+  $('o_afm').innerHTML = afmBox(`⚠ AFM/compliance — toetsing en klantcommunicatie.`, ` Het opnamedeel heeft geen maandlasten, maar is wel hypothecair krediet met een uitgestelde vergoeding (${bFormuleTekst(deel,bodem,'de opname','het opnamedeel')}). Of het buiten de annuïtaire toetslast van art. 3 Trhk mag blijven, vergt juridische bevestiging (vergelijk verzilver-/opeethypotheek). Vermeld "geen maandlasten" nooit zonder de totale kosten bij vertrek; het risico op een misleidende uiting (Wft art. 4:19) is reëel. Leeftijdsstaffel en garantiepremie zijn productvoorwaarden.`);
 
   $('o_hlbl').textContent = H+' jaar';
   $('o_exit1').innerHTML = `<tr><th>Onderdeel</th><th>Bedrag</th></tr>
     <tr><td>Woningwaarde na ${H} jaar</td><td>${eur(c.Wt)}</td></tr>
-    <tr><td>Aandeel bank × waarde (${pct(share*100,1)})</td><td>${eur(c.markt)}</td></tr>
+    <tr><td>${deel>0?`Opname + ${pct(deel*100,0)} van de waardestijging over het opnamedeel`:'Deel van de waardestijging (0%)'}</td><td>${eur(c.markt)}</td></tr>
     <tr><td>Bodem: ${eur(O)} × (1 + ${pct(bodem*100,2)})<sup>${H}</sup></td><td>${eur(c.bod)}</td></tr>
-    <tr class="hl"><td>Afdracht bank ${c.capped?'(begrensd door restschuldgarantie)':c.markt>=c.bod?'(markt)':'(bodem)'}</td><td>${eur(c.claim)}</td></tr>
+    <tr class="hl"><td>Afdracht bank ${c.capped?'(begrensd door restschuldgarantie)':c.markt>=c.bod?'(waardestijging)':'(bodem)'}</td><td>${eur(c.claim)}</td></tr>
     <tr><td>Aflossing restschuld</td><td>${eur(-Math.min(c.rs,c.Wt))}</td></tr>
-    <tr class="tot"><td>Netto voor u / erfgenamen</td><td>${eur(netto)}</td></tr>`;
+    <tr class="tot"><td>Netto voor u / erfgenamen</td><td>${eur(netto)}</td></tr>`+(c.tekort>0?`<tr><td style="color:var(--bad)">Niet gedekte restschuld (woningwaarde lager dan de hypotheek)</td><td style="color:var(--bad)">${eur(-c.tekort)}</td></tr>`:'');
 
   const hs=[5,10,15,20,25,30]; if(!hs.includes(H)) hs.push(H); hs.sort((a,b)=>a-b);
-  let e=`<tr><th>Horizon</th><th>Leeftijd</th><th>Woningwaarde</th><th>Markt-aandeel</th><th>Bodem</th><th>Afdracht bank</th><th>Netto u/erfgen.</th><th>Rendement bank</th></tr>`;
+  let e=`<tr><th>Horizon</th><th>Leeftijd</th><th>Woningwaarde</th><th>Deel waardestijging</th><th>Bodem</th><th>Afdracht bank</th><th>Netto u/erfgen.</th><th>Rendement bank</th></tr>`;
   hs.forEach(h=>{ const x=claimAt(h); const n=Math.max(0,x.Wt-x.claim-x.rs); const r=O>0?(Math.pow(x.claim/O,1/h)-1)*100:0;
-    e+=`<tr${h===H?' class="hl"':''}><td>${h} jaar</td><td>${age+h}</td><td>${eur(x.Wt)}</td><td>${eur(x.markt)}</td><td>${eur(x.bod)}</td><td>${eur(x.claim)}${x.capped?' <span class="tag">garantie</span>':''}</td><td>${eur(n)}</td><td>${pct(r,2)}</td></tr>`; });
+    e+=`<tr${h===H?' class="hl"':''}><td>${h} jaar</td><td>${age+h}</td><td>${eur(x.Wt)}</td><td>${eur(x.markt)}</td><td>${eur(x.bod)}</td><td>${eur(x.claim)}${x.capped?' <span class="tag">garantie</span>':''}</td><td>${eur(n)}${x.tekort>0?' <span class="tag">tekort '+eur(x.tekort)+'</span>':''}</td><td>${pct(r,2)}</td></tr>`; });
   $('o_exit').innerHTML=e; labelize('o_exit');
 
   const lab=[],sw=[],sc=[],so=[],srs=[];
   for(let t=0;t<=30;t++){ const x=claimAt(t); lab.push('jr '+t); sw.push(x.Wt); sc.push(x.claim); so.push(Math.min(O*Math.pow(1+opeetR,t), Math.max(0,x.Wt-x.rs))); srs.push(x.rs); }
   $('o_mb1').textContent=eur(O*(1-prem)); $('o_mb2l').textContent='Afrekening '+H+' jr'; const ob2=$('o_mb2'); ob2.textContent=eur(c.claim); ob2.className=okStaffel&&okLtv?'':'bad';
-  LAST.op = {W, age, O, prem, share, sp, spMax, okStaffel, RS, rr, afl, bodem, g, H, c, netto, effR, effK, opeetR, claimAt, mh, werkelijk, okAnn, okWerk, ltv, inkomen};
+  LAST.op = {W, age, O, prem, share, deel, bvar:obvar, sp, spMax, okStaffel, RS, rr, afl, bodem, g, H, c, netto, effR, effK, opeetR, claimAt, mh, werkelijk, okAnn, okWerk, ltv, inkomen};
   lineChart('o_chart','o_leg',lab,[
     {name:'Woningwaarde', color:'#253659', data:sw, fill:true},
     {name:'Vordering opnamehypotheek', color:'#F6A21D', data:sc, w:3},
@@ -1243,8 +1252,16 @@ function calcOpname(){
   let v=`<tr><th>Horizon</th><th>Opname: vordering</th><th>Opeet: vordering</th><th>Opname: netto erfgen.</th><th>Opeet: netto erfgen.</th><th>Verschil</th></tr>`;
   hs.forEach(h=>{ const x=claimAt(h); const op=O*Math.pow(1+opeetR,h); const n1=Math.max(0,x.Wt-x.claim-x.rs), n2=Math.max(0,x.Wt-op-x.rs);
     v+=`<tr${h===H?' class="hl"':''}><td>${h} jaar</td><td>${eur(x.claim)}</td><td>${eur(op)}</td><td>${eur(n1)}</td><td>${eur(n2)}</td><td>${eur(n1-n2)}</td></tr>`; });
-  v+=`<tr><td colspan="6" style="text-align:left;color:var(--muted);font-size:12px">Opeethypotheek: rente ${pct(opeetR*100,2)} jaarlijks bijgeschreven, netto erfgenamen ondergrens € 0. Bij hoge waardestijging kan de opnamehypotheek duurder uitvallen dan de bodem (aandeel × waarde).</td></tr>`;
+  v+=`<tr><td colspan="6" style="text-align:left;color:var(--muted);font-size:12px">Opeethypotheek: rente ${pct(opeetR*100,2)} jaarlijks bijgeschreven, netto erfgenamen ondergrens € 0. Bij hoge waardestijging kan de opnamehypotheek duurder uitvallen dan de bodem (deel van de waardestijging).</td></tr>`;
   $('o_verg').innerHTML=v; labelize('o_verg');
+  { const om=bOmslag(deel,bodem,H);
+    $('o_bvb').innerHTML = O>0 ? (deel<=0 ? `Vaste vergoeding: de afrekening is altijd de opname plus ${pct(bodem*100,2)} per jaar.` : om<=1e-9 ? `Zonder bodemrente deelt de geldverstrekker vanaf de eerste euro waardestijging mee; bij waardedaling betaal je alleen de opname terug.` : `Na ${H} jaar bepaalt de bodem de afrekening tot ${pct(om*100,1)} waardestijging per jaar; daarboven telt ${pct(deel*100,0)} van de waardestijging.`) : '';
+    const GS=[0,0.02,0.04,0.06], rows=Object.entries(BVAR).map(([k,x])=>({k,...x})); if(obvar==='eigen') rows.push({k:'eigen',bodem,deel,n:'Eigen instelling'});
+    let w=`<tr><th>Variant (opname ${eur(O)}, na ${H} jaar)</th>${GS.map(x=>`<th>${pct(x*100,0)} p.j.</th>`).join('')}<th>Jouw aanname ${pct(g*100,1)}</th><th>Kosten p.j.</th><th>Bodem bepalend tot</th></tr>`;
+    rows.forEach(r=>{ const om2=bOmslag(r.deel,r.bodem,H), cl=claimAt(H,g,r.deel,r.bodem).claim, kost=O>0&&H>0?(Math.pow(Math.max(cl,1e-9)/(O*(1-prem)),1/H)-1)*100:0;
+      w+=`<tr class="${r.k===obvar?'hl':''}"><td style="text-align:left">${r.n}${r.k===obvar?' <span class="tag n">gekozen</span>':''}</td>${GS.map(x=>`<td>${eur(claimAt(H,x,r.deel,r.bodem).claim)}</td>`).join('')}<td><b>${eur(cl)}</b></td><td>${pct(kost,2)}</td><td>${om2===null?'altijd':om2<=1e-9?'alleen bij waardedaling':pct(om2*100,1)+' p.j.'}</td></tr>`; });
+    w+=`<tr><td colspan="${GS.length+4}" style="text-align:left;color:var(--muted);font-size:12px">Afrekening na ${H} jaar bij verschillende jaarlijkse waardestijgingen, begrensd door de restschuldgarantie. Kosten p.j. = jaarlijkse kosten over de netto uitkering (na ${pct(prem*100,1)} garantiepremie) bij jouw aanname. Varianten zijn productvoorwaarden, geen wettelijke normen.</td></tr>`;
+    $('o_bvartbl').innerHTML=w; labelize('o_bvartbl'); }
 }
 
 // =================================================================
@@ -1378,7 +1395,7 @@ function rapportOpname(){
   <section><h2>1. Samenvatting</h2>
     <div class="verdict ${okO?'ok':'bad'}">${okO?'✓ Opname van '+eur(L.O)+' is mogelijk':'✕ Opname van '+eur(L.O)+' past niet binnen de voorwaarden'}</div>
     ${rKp([['Woningwaarde',eur(L.W)],['Netto uitkering',eur(L.O*(1-L.prem)),1],['Afrekening na '+L.H+' jaar',eur(L.c.claim)],['Netto erfgenamen',eur(L.netto)]])}
-    <p class="uitleg">Uit de overwaarde van de woning (${eur(L.W)}) wordt eenmalig ${eur(L.O)} vrijgemaakt; na ${pct(L.prem*100,1)} garantiepremie ontvang je netto ${eur(L.O*(1-L.prem))}. Over de opname betaal je geen maandelijkse rente of aflossing. Bij verkoop of overlijden ontvangt de geldverstrekker zijn aandeel (${pct(L.share*100,1)}) in de woningwaarde, met als minimum de opname plus ${pct(L.bodem*100,2)} per jaar. Bij vertrek na ${L.H} jaar is dat in dit voorbeeld ${eur(L.c.claim)}; de kosten komen dan neer op ${pct(L.effK,2)} per jaar over de netto uitkering.</p></section>
+    <p class="uitleg">Uit de overwaarde van de woning (${eur(L.W)}) wordt eenmalig ${eur(L.O)} vrijgemaakt; na ${pct(L.prem*100,1)} garantiepremie ontvang je netto ${eur(L.O*(1-L.prem))}. Over de opname betaal je geen maandelijkse rente of aflossing. Bij verkoop of overlijden betaal je ${bFormuleTekst(L.deel,L.bodem,'de opname','het opnamedeel')}. Bij vertrek na ${L.H} jaar is dat in dit voorbeeld ${eur(L.c.claim)}; de kosten komen dan neer op ${pct(L.effK,2)} per jaar over de netto uitkering.</p></section>
   <section><h2>2. Uitgangspunten</h2><p class="uitleg">De berekening is gebaseerd op de volgende ingevulde gegevens.</p>${rapportInvoer('o')}</section>
   <section><h2>3. Hoe werkt de Opnamehypotheek?</h2>
     <p class="uitleg">Je ontvangt eenmalig een bedrag uit de overwaarde en blijft eigenaar en bewoner. Het maximum volgt een leeftijdsstaffel (bij ${L.age} jaar ${L.sp}% van de woningwaarde, ${eur(L.spMax)}). Bij verkoop of overlijden rekent de geldverstrekker af. De restschuldgarantie zorgt dat de afrekening nooit hoger is dan de verkoopopbrengst na aflossing van de bestaande hypotheek, mits de woning goed onderhouden en verzekerd is, niet zonder toestemming verhuurd of bezwaard is en marktconform wordt verkocht.</p></section>
@@ -1527,9 +1544,9 @@ const UITLEG = {
     L => `De onderwerpen die aan bod komen: van de huidige situatie en de mogelijkheden tot de kosten, de zekerheden en de aandachtspunten.`,
     L => `De woning is ${eur(L.W)} waard en er staat nog ${eur(L.RS)} hypotheek op. De overwaarde is ${eur(L.W-L.RS)}. Met de opnamehypotheek maak je een deel daarvan vrij, zonder de woning te verkopen.`,
     L => `Het vrijgemaakte geld kun je bijvoorbeeld gebruiken om de woning aan te passen of te verduurzamen, als aanvulling op het inkomen, om familie te helpen of voor zorg. Let op: het bedrag telt mee als vermogen en kan gevolgen hebben voor box 3, de eigen bijdrage Wlz en toeslagen.`,
-    L => `Je ontvangt eenmalig een bedrag. Over de opname betaal je geen maandelijkse rente of aflossing en je blijft eigenaar en bewoner. Bij verkoop of overlijden rekent de geldverstrekker af over zijn aandeel van ${pct(L.share*100,1)} in de woning.`,
+    L => `Je ontvangt eenmalig een bedrag. Over de opname betaal je geen maandelijkse rente of aflossing en je blijft eigenaar en bewoner. Bij verkoop of overlijden rekent de geldverstrekker af: ${bVarNaam(L).replace(/^B/,'b')}.`,
     L => `Hoeveel je kunt opnemen, hangt af van de leeftijd van de jongste partner. Bij ${L.age} jaar is dat maximaal ${L.sp}% van de woningwaarde (${eur(L.spMax)}). Van de opname wordt ${pct(L.prem*100,1)} garantiepremie ingehouden; je ontvangt netto ${eur(L.O*(1-L.prem))}.`,
-    L => `Bij vertrek betaal je het hoogste van: het aandeel van de geldverstrekker in de woningwaarde, of de opname plus ${pct(L.bodem*100,2)} per jaar. Na ${L.H} jaar is dat in dit voorbeeld ${eur(L.c.claim)}. Omgerekend zijn de kosten ${pct(L.effK,2)} per jaar over het bedrag dat je netto hebt ontvangen.`,
+    L => `Bij vertrek betaal je ${bFormuleTekst(L.deel,L.bodem,'de opname','het opnamedeel')}. Na ${L.H} jaar is dat in dit voorbeeld ${eur(L.c.claim)}. Omgerekend zijn de kosten ${pct(L.effK,2)} per jaar over het bedrag dat je netto hebt ontvangen.`,
     L => `De tabel laat zien hoeveel de afrekening bedraagt en wat er voor jou of je erfgenamen overblijft bij verschillende woonduren, uitgaande van ${pct(L.g*100,1)} waardestijging per jaar.`,
     L => `Bij een opeethypotheek wordt de rente jaarlijks bij de schuld opgeteld. Welke vorm gunstiger is, hangt af van de waardeontwikkeling en hoe lang je in de woning blijft. Bij een sterke waardestijging kan de opnamehypotheek duurder uitvallen.`,
     L => `De restschuldgarantie zorgt dat jij of je erfgenamen nooit hoeven bij te betalen als de verkoopopbrengst te laag is. Voorwaarden: goed onderhoud, een verzekerde woning, geen verhuur of extra lening zonder toestemming en verkoop tegen een marktconforme prijs.`,
@@ -1625,7 +1642,7 @@ function buildIngroeiDeck(){
   S.push({html:`${head('Zo werkt het','Twee delen: A-deel en B-deel')}
     <div class="body"><div><div class="bar"><div class="a" style="width:${(1-L.bpct)*100}%">A-deel ${ap} · ${eur(L.A)}</div><div class="b" style="width:${Math.max(L.bpct*100,14)}%">B-deel ${bp}</div></div><div class="barlbl"><span>Gewone hypotheek</span><span>Geldverstrekker financiert mee · ${eur(L.B)}</span></div></div>
     <div class="cards c2">${card('A','A-deel: een gewone hypotheek','Rente en aflossing per maand, hypotheekrenteaftrek (box 1), getoetst op inkomen en woningwaarde.')}${card('B','B-deel: de geldverstrekker financiert mee','Geen maandelijkse rente of aflossing. De geldverstrekker deelt naar rato mee in de woningwaarde; afrekening bij overname of verkoop.','o')}</div></div>`,
-    notes:'Het B-deel is geen gift: de geldverstrekker krijgt een aandeel in de waarde van de woning. Daarom zijn er over dat deel geen maandlasten.'});
+    notes:'Het B-deel is geen gift: de geldverstrekker krijgt bij overname of verkoop de hoofdsom terug met een vergoeding (bodemrente en/of een deel van de waardestijging). Daarom zijn er over dat deel geen maandlasten.'});
   S.push({html:`${head('Maandlasten','Je betaalt alleen over het A-deel')}
     <div class="body"><div class="sgrid c2w">${hbars([{t:'Ingroeihypotheek',v:L.nettoM,c:'var(--navy)',l:eur(L.nettoM)+' netto'},{t:'Gewone hypotheek',v:L.regNetto,c:'#8fa2c4',l:eur(L.regNetto)+' netto'}])}
     ${big('Lagere maandlast', eur(L.regNetto-L.nettoM), 'per maand, jaar 1 (bruto '+eur(L.brutoM)+' vs '+eur(L.regBruto)+')','o')}</div>
@@ -1635,7 +1652,7 @@ function buildIngroeiDeck(){
     <div class="body"><div class="formula">Afrekening = ${L.deel>0?`het hoogste van <em>${eur(L.B)} + ${pct(L.deel*100,0)} × waardestijging over het B-deel</em> of `:''}<em>${eur(L.B)} × (1 + ${pct(L.bodem*100,2)})<sup>jaren</sup></em></div>
     <div class="sgrid c2w" style="flex:1;min-height:0">${sChart(yrs.map(t=>'jr '+t),[{name:'Hoofdsom + '+pct(L.deel*100,0)+' van de waardestijging ('+pct(L.g*100,1)+' p.j.)',color:'#253659',data:marktS},{name:'Bodem ('+pct(L.bodem*100,2)+' p.j.)',color:'#F6A21D',data:bodS,dash:true}],{mark:10,title:'B-deel ontwikkeling'})}
     <div style="display:grid;gap:1.2cqw">${big('Afrekening na 10 jaar', eur(afr10), markt10>=bod10?'de waardestijging is bepalend':'de bodem is bepalend','o')}${big('Waarvan vergoeding', eur(afr10-L.B), 'boven de hoofdsom van '+eur(L.B),'sm')}</div></div></div>`,
-    notes:'Bij een lage waardestijging is de bodem bepalend, bij een hoge waardestijging het aandeel in de waarde. In beide gevallen betaal je een vergoeding over het B-deel.'});
+    notes:'Bij een lage waardestijging is de bodem bepalend, bij een hoge waardestijging het deel van de waardestijging. In beide gevallen betaal je een vergoeding over het B-deel.'});
   { const GS=[0,0.02,0.04,0.06], rows=Object.entries(BVAR).map(([k,v])=>({k,...v})); if(L.bvar==='eigen') rows.push({k:'eigen',bodem:L.bodem,deel:L.deel,n:'Eigen instelling'});
   S.push({html:`${head('Varianten','Drie keuzes voor het B-deel','Afrekening van het B-deel van '+eur(L.B)+' na 10 jaar, bij verschillende jaarlijkse waardestijgingen.')}
     <div class="body"><table class="stbl"><tr><th>Variant</th>${GS.map(x=>`<th>${pct(x*100,0)} p.j.</th>`).join('')}</tr>
@@ -1716,7 +1733,7 @@ function buildOpnameDeck(){
     <div class="warnbox">Het opgenomen bedrag telt mee als vermogen. Dat kan gevolgen hebben voor box 3, de eigen bijdrage Wlz en toeslagen.</div></div>`,
     notes:'Dit zijn voorbeelden, geen aanbevelingen. Bespreek de gevolgen voor vermogen, toeslagen en schenkbelasting.'});
   S.push({html:`${head('Zo werkt het','In drie stappen')}
-    <div class="body"><div class="steps3"><div class="step"><div class="n">1</div><b>Eenmalige uitkering</b><p>Je ontvangt een bedrag uit de overwaarde. De geldverstrekker krijgt een aandeel van ${pct(L.share*100,1)} in de woningwaarde.</p></div>
+    <div class="body"><div class="steps3"><div class="step"><div class="n">1</div><b>Eenmalige uitkering</b><p>Je ontvangt een bedrag uit de overwaarde. De geldverstrekker krijgt bij vertrek de opname terug met een vergoeding: ${bVarNaam(L).replace(/^B/,'b')}.</p></div>
     <div class="step"><div class="n">2</div><b>Geen maandlasten</b><p>Over de opname betaal je geen rente of aflossing per maand. Je blijft eigenaar en bewoner.</p></div>
     <div class="step"><div class="n">3</div><b>Afrekening later</b><p>Bij verkoop of overlijden rekent de geldverstrekker af over zijn aandeel, met een minimale vergoeding (bodem).</p></div></div></div>`,
     notes:'Leg uit dat de geldverstrekker meedeelt in de waarde. Daardoor zijn er geen maandlasten over de opname, maar wel kosten bij vertrek.'});
@@ -1725,9 +1742,9 @@ function buildOpnameDeck(){
     <div style="display:grid;gap:1.2cqw">${big('Maximaal bij '+L.age+' jaar', eur(L.spMax), L.sp+'% van '+eur(L.W),'n')}${big('Gekozen opname', eur(L.O), 'netto '+eur(L.O*(1-L.prem))+' na '+pct(L.prem*100,1)+' garantiepremie','o')}</div></div></div>`,
     notes:'De staffel is een productvoorwaarde: hoe ouder de jongste partner, hoe hoger het percentage. De garantiepremie wordt ingehouden op de uitkering.'});
   S.push({html:`${head('Wat kost het?','Geen maandlasten betekent niet dat het gratis is')}
-    <div class="body"><div class="formula">Afrekening = het hoogste van <em>${pct(L.share*100,1)} × woningwaarde</em> of <em>${eur(L.O)} × (1 + ${pct(L.bodem*100,2)})<sup>jaren</sup></em></div>
+    <div class="body"><div class="formula">Afrekening = ${L.deel>0?`het hoogste van <em>${eur(L.O)} + ${pct(L.deel*100,0)} × waardestijging over het opnamedeel</em> of `:''}<em>${eur(L.O)} × (1 + ${pct(L.bodem*100,2)})<sup>jaren</sup></em></div>
     <div class="sgrid c2w" style="flex:1;min-height:0">${sChart(yrs.map(t=>'jr '+t),[{name:'Afrekening opnamehypotheek',color:'#F6A21D',data:yrs.map(t=>L.claimAt(t).claim),w:3.5},{name:'Woningwaarde',color:'#253659',data:yrs.map(t=>L.claimAt(t).Wt),fill:true,w:2}],{mark:L.H,title:'Afrekening in de tijd'})}
-    <div style="display:grid;gap:1.2cqw">${big('Afrekening na '+L.H+' jaar', eur(L.c.claim), L.c.markt>=L.c.bod?'het aandeel in de waarde is bepalend':'de bodem is bepalend','o')}${big('Kosten voor jou', pct(L.effK,2)+' p.j.', 'o.b.v. netto uitkering, incl. premie','sm')}</div></div></div>`,
+    <div style="display:grid;gap:1.2cqw">${big('Afrekening na '+L.H+' jaar', eur(L.c.claim), L.c.markt>=L.c.bod?'de waardestijging is bepalend':'de bodem is bepalend','o')}${big('Kosten voor jou', pct(L.effK,2)+' p.j.', 'o.b.v. netto uitkering, incl. premie','sm')}</div></div></div>`,
     notes:'Bespreek beide scenario\'s: bij lage waardestijging geldt de bodem, bij hoge waardestijging deelt de geldverstrekker mee in de stijging.'});
   S.push({html:`${head('Scenario\'s','Wat blijft er over bij vertrek?')}
     <div class="body"><table class="stbl"><tr><th>Na</th><th>Leeftijd</th><th>Woningwaarde</th><th>Afrekening</th><th>Netto voor jou / erfgenamen</th></tr>
@@ -1765,7 +1782,7 @@ function buildOpnameDeck(){
     <div class="body"><div class="takeaways">
       <div class="tk"><b>Vermogen vrijmaken</b><span>${eur(L.O*(1-L.prem))} netto, zonder te verhuizen.</span></div>
       <div class="tk"><b>Geen maandlasten over de opname</b><span>Je blijft eigenaar en bewoner.</span></div>
-      <div class="tk"><b>Afrekening bij vertrek</b><span>Minimaal ${pct(L.bodem*100,2)} per jaar of het aandeel van ${pct(L.share*100,1)} in de waarde.</span></div>
+      <div class="tk"><b>Afrekening bij vertrek</b><span>${L.deel>0?(L.bodem>0?'Minimaal '+pct(L.bodem*100,2)+' per jaar of '+pct(L.deel*100,0)+' van de waardestijging':pct(L.deel*100,0)+' van de waardestijging, geen bodemrente'):pct(L.bodem*100,2)+' per jaar, geen deling in de waardestijging'}.</span></div>
       <div class="tk"><b>Restschuldgarantie</b><span>Erfgenamen betalen nooit bij (voorwaardelijk).</span></div></div></div>`,
     notes:'Vat samen en vraag of er nog vragen zijn. Spreek eventueel een vervolggesprek met de familie af.'});
   S.push({cls:'cover', html:`<img class="lg" src="${LOGO_SRC()}" alt="WoonFixx">${HOUSE_SVG()}<div class="kicker">Volgende stap</div><h2>Bereken je eigen situatie</h2><p class="lead">Pas woningwaarde, leeftijd, opname en woonduur aan in de rekentool. Deze presentatie rekent automatisch mee.</p><p style="margin-top:3%;position:relative;z-index:1"><a class="btn o" href="#opnamehypotheek">Naar de rekentool →</a></p>`,
