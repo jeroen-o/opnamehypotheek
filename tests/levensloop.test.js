@@ -8,6 +8,7 @@ const G = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5];
 const kol = r => { const c = G.findIndex(g => r <= g); return c < 0 ? 11 : c; };
 const p = (tab, ink, r) => { let row = R.FL[tab][0]; for (const x of R.FL[tab]) if (x[0] > 0 && ink >= x[0]) row = x; return row[kol(r) + 1]; };
 const mh = (tab, ink, r) => ink * p(tab, ink, r) / 1200 / R.annF(r, 360);
+const mq = (q, ink, r) => ink * q / 1200 / R.annF(r, 360); // vaste woonquote vanaf 2030
 
 (async () => {
   const { browser, page, errors } = await openBrowser();
@@ -20,11 +21,19 @@ const mh = (tab, ink, r) => ink * p(tab, ink, r) / 1200 / R.annF(r, 360);
   t.near('  25 jaar: max. box 3 (tabel 3)', R.num(rows[0][6]), mh(3, 56610, 4.5));
   const ink35 = 75660 * Math.pow(1.025, 10);
   t.near('  35 jaar: geïndexeerd inkomen', R.num(rows[2][3]), ink35);
-  t.near('  35 jaar: max. box 1', R.num(rows[2][5]), mh(1, ink35, 4.5));
+  t.near('  35 jaar (2036): max. box 1 met vaste quote 25,2%', R.num(rows[2][5]), mq(25.2, ink35, 4.5));
+  t.near('  35 jaar (2036): max. box 3 met vaste quote 19,2%', R.num(rows[2][6]), mq(19.2, ink35, 4.5));
+  t.near('  30 jaar (2031): vaste quote', R.num(rows[1][5]), mq(25.2, 67820 * Math.pow(1.025, 5), 4.5));
   const ink70 = 45800 * Math.pow(1.025, 42) * Math.pow(1.02, 3);
-  t.near('  70 jaar: AOW-tabel 2', R.num(rows[9][5]), mh(2, ink70, 4.5), 2);
+  t.near('  70 jaar: vaste quote ook na AOW', R.num(rows[9][5]), mq(25.2, ink70, 4.5), 2);
   const ink60 = 73400 * Math.pow(1.025, 35), na60 = 45800 * Math.pow(1.025, 35);
-  t.near('  60 jaar: laagste van huidig inkomen en pensioentoets', R.num(rows[7][5]), Math.min(mh(1, ink60, 4.5), mh(2, na60, 4.5)), 2);
+  t.near('  60 jaar: laagste van huidig inkomen en pensioentoets', R.num(rows[7][5]), Math.min(mq(25.2, ink60, 4.5), mq(25.2, na60, 4.5)), 2);
+  await page.evaluate(() => { const s = document.getElementById('l_vqj'); s.value = '0'; s.dispatchEvent(new Event('input')); });
+  let rv = await rij();
+  t.near('  niet vastzetten: 35 jaar volgens tabel 1', R.num(rv[2][5]), mh(1, ink35, 4.5));
+  t.near('  niet vastzetten: 70 jaar AOW-tabel 2', R.num(rv[9][5]), mh(2, ink70, 4.5), 2);
+  t.near('  niet vastzetten: 60 jaar pensioentoets', R.num(rv[7][5]), Math.min(mh(1, ink60, 4.5), mh(2, na60, 4.5)), 2);
+  await page.evaluate(() => { const s = document.getElementById('l_vqj'); s.value = '2030'; s.dispatchEvent(new Event('input')); });
   // risico: woonquote jaar 0 = jaarlast / inkomen
   const H = R.maxHyp({ ink: 56610, rente: 4.5, rvp: 10 }).max, last = H * R.annF(4.5, 360) * 12;
   const rk = await page.evaluate(() => [...document.querySelectorAll('#tblrisk tr')].slice(1, 3).map(r => [...r.cells].map(c => c.textContent)));
