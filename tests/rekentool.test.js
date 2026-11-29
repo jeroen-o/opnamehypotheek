@@ -38,7 +38,7 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
   }
   // via de invoer van de rekentool (ingroei)
   await page.goto(URL_BASE + 'ingroeihypotheek'); await page.waitForTimeout(150);
-  for (const [id, v] of [['i_w', 450000], ['i_eigen', 0], ['i_bpct', 20], ['i_rente', 4.2], ['i_rvp', 10], ['i_label', 'E, F, G'], ['i_ink1', 70000], ['i_ink2', 0], ['i_aow', false], ['i_aow10', true], ['i_na1', 32000], ['i_na2', 0], ['i_ebv', 0]]) await setInput(page, id, v);
+  for (const [id, v] of [['i_eigauto', false], ['i_w', 450000], ['i_eigen', 0], ['i_bpct', 20], ['i_rente', 4.2], ['i_rvp', 10], ['i_label', 'E, F, G'], ['i_ink1', 70000], ['i_ink2', 0], ['i_aow', false], ['i_aow10', true], ['i_na1', 32000], ['i_na2', 0], ['i_ebv', 0]]) await setInput(page, id, v);
   const kpiAow = await page.evaluate(() => [...document.querySelectorAll('#i_kpis .kpi .v')].map(e => e.textContent));
   t.near('  rekentool ingroei: max. hypotheek met AOW binnen 10 jaar', R.num(kpiAow[3]), Math.min(R.maxHyp({ ink: 70000, rente: 4.2, rvp: 10 }).max, R.maxHyp({ ink: 32000, aow: true, rente: 4.2, rvp: 10 }).max));
   t.check('  invoervelden "inkomen na AOW" zichtbaar', await page.isVisible('#i_na1'));
@@ -52,7 +52,7 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
   ];
   for (const s of ING) {
     await page.goto(URL_BASE + 'ingroeihypotheek'); await page.waitForTimeout(150);
-    for (const [id, v] of [['i_w', s.W], ['i_eigen', s.eig], ['i_bpct', s.b], ['i_g', s.g], ['i_rente', s.r], ['i_rvp', s.rvp], ['i_afl', s.afl], ['i_label', s.label], ['i_ink1', s.i1], ['i_ink2', s.i2], ['i_woz', s.woz], ['i_ebv', 0], ['i_tax', 'auto'], ['i_bb', 4.5], ['i_bo', 0.5]]) await setInput(page, id, v);
+    for (const [id, v] of [['i_eigauto', false], ['i_w', s.W], ['i_eigen', s.eig], ['i_bpct', s.b], ['i_g', s.g], ['i_rente', s.r], ['i_rvp', s.rvp], ['i_afl', s.afl], ['i_label', s.label], ['i_ink1', s.i1], ['i_ink2', s.i2], ['i_woz', s.woz], ['i_ebv', 0], ['i_tax', 'auto'], ['i_bb', 4.5], ['i_bo', 0.5]]) await setInput(page, id, v);
     const B = s.W * s.b / 100, A = s.W - B - s.eig, ink = s.i1 + s.i2;
     const l = R.lening(A, s.r, 30, 12, s.afl), bruto = (l.rente1 + l.aflossing1) / 12;
     const netto = bruto - R.fiscaalVoordeel(l.rente1, s.woz, Math.max(s.i1, s.i2)) / 12;
@@ -69,6 +69,27 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
     t.near(`${pre} ingroeipad jaar 2 waarde B-deel`, R.num(rij[2]), Math.max(s.b / 100 * s.W * Math.pow(1 + s.g / 100, 2), B * Math.pow(1.05, 2)));
   }
 
+  console.log('3-. Eigen geld en kosten koper (standaardvoorbeeld € 75.000, woning € 450.000)');
+  await page.goto(URL_BASE + 'ingroeihypotheek'); await page.waitForTimeout(150);
+  for (const [id, v] of [['i_eigauto', true], ['i_w', 450000], ['i_bpct', 20], ['i_ink1', 45000], ['i_ink2', 30000], ['i_single', false], ['i_aow', false], ['i_aow10', false], ['i_ver', 0], ['i_rente', 4.2], ['i_rvp', '10'], ['i_label', 'C, D'], ['i_ebv', 0], ['i_starter', false], ['i_nhg', false]]) await setInput(page, id, v);
+  const mx = R.maxHyp({ ink: 75000, rente: 4.2, rvp: 10, label: 'C, D' }).max, nodig = 450000 - 90000 - mx;
+  let L = await page.evaluate(() => ({ e: LAST.ing.eigenInbreng, A: LAST.ing.A, okA: LAST.ing.okA, ovb: LAST.ing.ovb, kk: LAST.ing.kkBekend, min: LAST.ing.minEigen, aanvraag: LAST.ing.kkOpAanvraag.length }));
+  t.near('  eigen inbreng automatisch = woning − B-deel − max. hypotheek', L.e, nodig);
+  t.check('  A-deel past dan precies binnen de toets', L.okA && Math.abs(L.A - mx) < 1);
+  t.near('  overdrachtsbelasting 2% van € 450.000', L.ovb, 9000);
+  t.near('  minimaal eigen geld = eigen inbreng + kosten koper (posten op aanvraag leeg)', L.min, nodig + 9000);
+  t.check('  6 posten op aanvraag zolang er geen offerte is ingevuld', L.aanvraag === 6);
+  await setInput(page, 'i_starter', true); await setInput(page, 'i_nhg', true); await setInput(page, 'i_kk_not', 2500); await setInput(page, 'i_kk_tax', 800);
+  L = await page.evaluate(() => ({ ovb: LAST.ing.ovb, nhg: LAST.ing.nhgProv, kk: LAST.ing.kkBekend, min: LAST.ing.minEigen, aanvraag: LAST.ing.kkOpAanvraag.length }));
+  t.check('  starter en woning ≤ € 615.000 → geen overdrachtsbelasting', L.ovb === 0);
+  t.near('  NHG-provisie 0,4% over A-deel', L.nhg, 0.004 * mx);
+  t.near('  kosten koper met offertes notaris € 2.500 en taxatie € 800', L.kk, 0.004 * mx + 3300);
+  t.check('  nog 4 posten op aanvraag', L.aanvraag === 4);
+  await setInput(page, 'i_w', 700000);
+  t.near('  starter maar woning boven € 615.000 → volledig 2%', await page.evaluate(() => LAST.ing.ovb), 14000);
+  t.check('  leeg kostenveld blijft "op aanvraag" na opmaak', await page.evaluate(() => { const el = document.getElementById('i_kk_mak'); el.dispatchEvent(new Event('blur')); return el.value === '' && el.placeholder === 'op aanvraag'; }));
+  for (const [id, v] of [['i_w', 450000], ['i_starter', false], ['i_nhg', false], ['i_kk_not', ''], ['i_kk_tax', ''], ['i_eigauto', false], ['i_eigen', 0]]) await setInput(page, id, v);
+
   console.log('3a. Ingroeipad met leenruimte-toets (onafhankelijk nagespeeld)');
   for (const s of [
     { W: 450000, eig: 0, b: 20, g: 3, r: 4.2, rvp: 10, afl: 'ann', label: 'C, D', i1: 62000, i2: 30000, single: false, stap: 25000, fin: 'a' },
@@ -77,7 +98,7 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
     { W: 277655, eig: 0, b: 20, g: 3, r: 4.25, rvp: 10, afl: 'lin', label: 'E, F, G', i1: 50000, i2: 0, single: true, stap: 25000, fin: 'e' },
   ]) {
     await page.goto(URL_BASE + 'ingroeihypotheek'); await page.waitForTimeout(120);
-    for (const [id, v] of [['i_w', s.W], ['i_eigen', s.eig], ['i_bpct', s.b], ['i_g', s.g], ['i_rente', s.r], ['i_rvp', s.rvp], ['i_afl', s.afl], ['i_label', s.label], ['i_ink1', s.i1], ['i_ink2', s.i2], ['i_single', s.single], ['i_aow', false], ['i_aow10', false], ['i_ver', 0], ['i_inkg', 2], ['i_ebv', 0], ['i_bmode', 'eigen'], ['i_bb', 4.5], ['i_bo', 0.5], ['i_stap', s.stap], ['i_start', '2'], ['i_fin', s.fin]]) await setInput(page, id, v);
+    for (const [id, v] of [['i_eigauto', false], ['i_w', s.W], ['i_eigen', s.eig], ['i_bpct', s.b], ['i_g', s.g], ['i_rente', s.r], ['i_rvp', s.rvp], ['i_afl', s.afl], ['i_label', s.label], ['i_ink1', s.i1], ['i_ink2', s.i2], ['i_single', s.single], ['i_aow', false], ['i_aow10', false], ['i_ver', 0], ['i_inkg', 2], ['i_ebv', 0], ['i_bmode', 'eigen'], ['i_bb', 4.5], ['i_bo', 0.5], ['i_stap', s.stap], ['i_start', '2'], ['i_fin', s.fin]]) await setInput(page, id, v);
     const tool = await page.evaluate(() => ({ steps: LAST.ing.steps.map(x => x.uitgesteld ? { y: x.y, u: 1 } : { y: x.y, k: Math.round(x.koop) }), f: LAST.ing.fracEind }));
     const ref = R.ingroeiPad({ W: s.W, bpct: s.b / 100, eig: s.eig, rente: s.r, rvp: s.rvp, afl: s.afl, g: s.g / 100, bodem: 0.05, ink: s.i1 + s.i2, inkg: 0.02, single: s.single, label: s.label, stap: s.stap, start: 2, fin: s.fin });
     const refS = ref.steps.map(x => x.uitgesteld ? { y: x.y, u: 1 } : { y: x.y, k: Math.round(x.koop) });
@@ -87,7 +108,7 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
 
   console.log('3b. Bodemrente: eigen percentage of gelijk aan rente A-deel; voorbeeld 10% waardestijging');
   await page.goto(URL_BASE + 'ingroeihypotheek'); await page.waitForTimeout(150);
-  for (const [id, v] of [['i_w', 450000], ['i_eigen', 0], ['i_bpct', 20], ['i_g', 1], ['i_rente', 4.2], ['i_bmode', 'rente']]) await setInput(page, id, v);
+  for (const [id, v] of [['i_eigauto', false], ['i_w', 450000], ['i_eigen', 0], ['i_bpct', 20], ['i_g', 1], ['i_rente', 4.2], ['i_bmode', 'rente']]) await setInput(page, id, v);
   let kb = await page.evaluate(() => [...document.querySelectorAll('#i_kpis .kpi .v')].map(e => e.textContent));
   t.near('  bodem = rente A-deel (4,2%): B-deel na 10 jaar', R.num(kb[2]), Math.max(0.2 * 450000 * Math.pow(1.01, 10), 90000 * Math.pow(1.042, 10)));
   await setInput(page, 'i_bmode', 'eigen'); await setInput(page, 'i_bb', 2); await setInput(page, 'i_bo', 0);
