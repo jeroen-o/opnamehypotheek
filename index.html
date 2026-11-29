@@ -1042,29 +1042,40 @@ function calcIngroei(){
     for(const e of extraA){ const t=y-e.jaar; if(t>0){ const s=schema(e.bedrag, rente, Math.max(1,30-e.jaar), afl); aSaldo += s[Math.min(t,s.length)-1].saldo; } else if(t===0) aSaldo+=e.bedrag; }
     const markt = frac*Wy, bod = restBHoofd*Math.pow(1+bodem,y), claim = frac>0? Math.max(markt,bod):0;
     if(y>=start && (y-start)%2===0 && frac>1e-9 && y<30){
-      const koop = Math.min(stap, claim);
-      const deel = koop/claim; // fractie van resterend B-deel
-      const nieuwFrac = frac*(1-deel), nieuwHoofd = restBHoofd*(1-deel);
       const ink = inkomen*Math.pow(1+inkg,y);
       const mhY = aow10 ? maxHypotheekAow({inkomen:ink, alleenstaand:single, rente, rvp, label, ebv:0, studie}, inkNa) : maxHypotheek({inkomen:ink, aow, alleenstaand:single, rente, rvp, label, ebv:0, studie});
-      const nieuwA = aSaldo + (fin==='a'? koop+ADMIN : 0);
-      const ok = fin==='e' || nieuwA <= mhY.max;
-      if(fin==='a') extraA.push({jaar:y, bedrag:koop+ADMIN});
-      const restLoop = 30-y;
-      const s0 = fin==='a'? schema(koop+ADMIN, rente, restLoop, afl)[0] : null;
-      const lastNieuw = s0? (s0.rente+s0.aflossing)/12 : 0;
-      stepsArr.push({y, Wy, claim, koop, frac, nieuwFrac, nieuwA, ok, markt:markt>=bod});
-      padRows+=`<tr${!ok?' style="background:var(--bad-l)"':''}><td>Jaar ${y}</td><td>${eur(Wy)}</td><td>${eur(claim)}</td><td>${pct(frac*100,1)} → ${pct(nieuwFrac*100,1)}</td><td>${eur(koop)}</td><td>${markt>=bod?'<span class="tag n">markt</span>':'<span class="tag">bodem</span>'}</td><td>${fin==='a'?eur(lastNieuw):'—'}</td><td>${eur(nieuwA)}</td><td>${ok?'✓':'✕ toets'}</td></tr>`;
-      frac=nieuwFrac; restBHoofd=nieuwHoofd;
-      if(frac<1e-6){ frac=0; }
+      // via het A-deel: alleen overnemen voor zover het inkomen (normen) ruimte geeft; eigen middelen: geen inkomenstoets
+      const ruimte = fin==='a' ? mhY.max - aSaldo - ADMIN : Infinity;
+      const minimum = Math.min(20000, claim);
+      const koop = Math.min(stap, claim, Math.max(0, ruimte));
+      const prijsTag = markt>=bod?'<span class="tag n">markt</span>':'<span class="tag">bodem</span>';
+      if(koop < minimum - 0.5){
+        stepsArr.push({y, Wy, claim, koop:0, frac, nieuwFrac:frac, nieuwA:aSaldo, ok:false, uitgesteld:true, ruimte, markt:markt>=bod});
+        padRows+=`<tr style="background:var(--warn-l)"><td>Jaar ${y}</td><td>${eur(Wy)}</td><td>${eur(claim)}</td><td>${pct(frac*100,1)}</td><td>Uitgesteld</td><td>${prijsTag}</td><td>—</td><td>${eur(aSaldo)}</td><td title="Leenruimte kleiner dan het minimum van ${eur(minimum)}">${ruimte>0?'ruimte '+eur(ruimte):'geen ruimte'}</td></tr>`;
+      } else {
+        const beperkt = koop < Math.min(stap, claim) - 0.5;
+        const deel = koop/claim; // fractie van resterend B-deel
+        const nieuwFrac = frac*(1-deel), nieuwHoofd = restBHoofd*(1-deel);
+        const nieuwA = aSaldo + (fin==='a'? koop+ADMIN : 0);
+        if(fin==='a') extraA.push({jaar:y, bedrag:koop+ADMIN});
+        const restLoop = 30-y;
+        const s0 = fin==='a'? schema(koop+ADMIN, rente, restLoop, afl)[0] : null;
+        const lastNieuw = s0? (s0.rente+s0.aflossing)/12 : 0;
+        stepsArr.push({y, Wy, claim, koop, frac, nieuwFrac, nieuwA, ok:true, beperkt, markt:markt>=bod});
+        padRows+=`<tr><td>Jaar ${y}</td><td>${eur(Wy)}</td><td>${eur(claim)}</td><td>${pct(frac*100,1)} → ${pct(nieuwFrac*100,1)}</td><td>${eur(koop)}</td><td>${prijsTag}</td><td>${fin==='a'?eur(lastNieuw):'—'}</td><td>${eur(nieuwA)}</td><td>${fin==='e'?'eigen geld':beperkt?'<span title="Overname beperkt tot de leenruimte">✓ beperkt</span>':'✓'}</td></tr>`;
+        frac=nieuwFrac; restBHoofd=nieuwHoofd;
+        if(frac<1e-6){ frac=0; }
+      }
     }
     series.w.push(Wy); series.a.push(aSaldo); series.b.push(frac>0? Math.max(frac*Wy, restBHoofd*Math.pow(1+bodem,y)) : 0);
   }
+  const bOpen30 = frac>1e-9 ? Math.max(frac*W*Math.pow(1+g,30), restBHoofd*Math.pow(1+bodem,30)) : 0;
+  if(bOpen30>0) padRows+=`<tr style="background:var(--bad-l)"><td>Na 30 jaar</td><td colspan="8" style="text-align:left">Nog niet volledig ingegroeid: aandeel geldverstrekker ${pct(frac*100,1)}, afrekening ${eur(bOpen30)} bij overname of verkoop.</td></tr>`;
   $('i_pad').innerHTML = `<tr><th>Moment</th><th>Woningwaarde</th><th>Waarde B-deel</th><th>Aandeel bank</th><th>Overname</th><th>Prijsbasis</th><th>Extra bruto/mnd</th><th>A-deel na</th><th>Toets</th></tr>` + (padRows||`<tr><td colspan="9">Geen overnames (B-deel 0%).</td></tr>`) +
-    `<tr><td colspan="9" style="text-align:left;color:var(--muted);font-size:12px">Toets per stap: A-deel na overname ≤ maximale hypotheek bij geïndexeerd inkomen (+${pct(inkg*100,1)} p.j.), huidige normen en rente. Overnameprijs = max(aandeel × woningwaarde, resterende hoofdsom × (1 + bodem)<sup>t</sup>); € ${NF0.format(ADMIN)} kosten per overname${fin==='a'?' meegefinancierd':''}.</td></tr>`; labelize('i_pad');
+    `<tr><td colspan="9" style="text-align:left;color:var(--muted);font-size:12px">Via het A-deel wordt per stap maximaal het ingestelde bedrag overgenomen, en niet meer dan de leenruimte: maximale hypotheek bij geïndexeerd inkomen (+${pct(inkg*100,1)} p.j.), huidige normen en rente, min het A-deel en de kosten. Is die ruimte kleiner dan € 20.000 (of het restant), dan wordt de stap uitgesteld. Overnameprijs = max(aandeel × woningwaarde, resterende hoofdsom × (1 + bodem)<sup>t</sup>); € ${NF0.format(ADMIN)} kosten per overname${fin==='a'?' meegefinancierd':''}.</td></tr>`; labelize('i_pad');
 
   $('i_mb1').textContent=eur(nettoM); const mb2=$('i_mb2'); mb2.textContent=eur(mh.max); mb2.className=okA?'ok':'bad';
-  LAST.ing = {W, eigen, bpct, B, A, totaal, g, rente, rvp, afl, inkomen, single, aow, label, mh, nettoM, brutoM, regNetto, regBruto, bodem, steps:stepsArr, stap, fin, series, okA, okAB, okLtv, ltv, nhgGrens, okNhgGrens};
+  LAST.ing = {W, eigen, bpct, B, A, totaal, g, rente, rvp, afl, inkomen, single, aow, label, mh, nettoM, brutoM, regNetto, regBruto, bodem, steps:stepsArr, bOpen30, fracEind:frac, stap, fin, series, okA, okAB, okLtv, ltv, nhgGrens, okNhgGrens};
   lineChart('i_chart','i_leg', series.w.map((_,i)=>'jr '+i), [
     {name:'Woningwaarde', color:'#253659', data:series.w, fill:true},
     {name:'A-deel saldo', color:'#5b7bc0', data:series.a},
@@ -1523,7 +1534,7 @@ function buildIngroeiDeck(){
   const marktS = yrs.map(t=>L.bpct*L.W*Math.pow(1+L.g,t)), bodS = yrs.map(t=>L.B*Math.pow(1+L.bodem,t));
   // eigendomsaandeel in de tijd volgens ingroeipad
   const own = yrs.map(t=>{ let f=L.bpct; L.steps.forEach(s=>{ if(s.y<=t) f=s.nieuwFrac; }); return (1-f)*100; });
-  const laatste = L.steps.length ? L.steps[L.steps.length-1] : null;
+  const echte = L.steps.filter(s=>!s.uitgesteld); const laatste = echte.length ? echte[echte.length-1] : null;
   const S = [];
   S.push({cls:'cover', html:`<img class="lg" src="${LOGO_SRC()}" alt="WoonFixx">${HOUSE_SVG()}<div class="kicker">Presentatie</div><h2>De Ingroei&shy;hypotheek</h2><p class="lead">Kopen met een gewone hypotheek plus een deel waarin de geldverstrekker meedeelt in de woningwaarde, en stap voor stap zelf volledig eigenaar worden.</p>
     <div class="chips">${chip('Woningwaarde',eur(L.W))}${chip('Netto maandlast',eur(L.nettoM),true)}${chip('B-deel',bp+' · '+eur(L.B))}</div>`,

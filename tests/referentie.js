@@ -37,4 +37,21 @@ const eur = n => (n < 0 ? '− ' : '') + '€ ' + NF0.format(Math.abs(Math.round
 const pct = (n, d) => new Intl.NumberFormat('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d }).format(n) + '%';
 const num = s => { const neg = /−|-/.test(s); const v = parseFloat(String(s).replace(/[^\d,]/g, '').replace(',', '.')); return neg ? -v : v; };
 
-module.exports = { FL, maxHyp, annF, lening, fiscaalVoordeel, staffel, eur, pct, num, TAX };
+// Ingroeipad: elke 2 jaar overnemen; via het A-deel alleen binnen de leenruimte (min. € 20.000 of het restant), anders uitstellen.
+function ingroeiPad({ W, bpct, eig = 0, rente, rvp, afl = 'ann', g, bodem, ink, inkg, single = false, label = 'E, F, G', stap = 25000, start = 2, fin = 'a' }) {
+  const B = W * bpct, A = W - B - eig; let frac = bpct, hb = B; const extra = []; const steps = [];
+  const saldoOp = y => lening(A, rente, 30, y * 12, afl).saldo + extra.reduce((s, e) => s + (y > e.jaar ? lening(e.bedrag, rente, 30 - e.jaar, (y - e.jaar) * 12, afl).saldo : y === e.jaar ? e.bedrag : 0), 0);
+  for (let y = start; y < 30; y += 2) {
+    if (frac <= 1e-9) break;
+    const Wy = W * Math.pow(1 + g, y), claim = Math.max(frac * Wy, hb * Math.pow(1 + bodem, y)), aS = saldoOp(y);
+    const ruimte = fin === 'a' ? maxHyp({ ink: ink * Math.pow(1 + inkg, y), single, rente, rvp, label }).max - aS - 1000 : Infinity;
+    const koop = Math.min(Math.max(20000, stap), claim, Math.max(0, ruimte));
+    if (koop < Math.min(20000, claim) - 0.5) { steps.push({ y, uitgesteld: true }); continue; }
+    const d = koop / claim; frac *= 1 - d; hb *= 1 - d; if (frac < 1e-6) frac = 0;
+    if (fin === 'a') extra.push({ jaar: y, bedrag: koop + 1000 });
+    steps.push({ y, koop, frac });
+  }
+  return { steps, fracEind: frac, volledig: frac === 0 ? steps.filter(s => !s.uitgesteld).slice(-1)[0].y : null };
+}
+
+module.exports = { ingroeiPad, FL, maxHyp, annF, lening, fiscaalVoordeel, staffel, eur, pct, num, TAX };

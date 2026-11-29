@@ -69,6 +69,22 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
     t.near(`${pre} ingroeipad jaar 2 waarde B-deel`, R.num(rij[2]), Math.max(s.b / 100 * s.W * Math.pow(1 + s.g / 100, 2), B * Math.pow(1.05, 2)));
   }
 
+  console.log('3a. Ingroeipad met leenruimte-toets (onafhankelijk nagespeeld)');
+  for (const s of [
+    { W: 450000, eig: 0, b: 20, g: 3, r: 4.2, rvp: 10, afl: 'ann', label: 'C, D', i1: 62000, i2: 30000, single: false, stap: 25000, fin: 'a' },
+    { W: 277655, eig: 0, b: 20, g: 3, r: 4.25, rvp: 10, afl: 'ann', label: 'E, F, G', i1: 50000, i2: 0, single: true, stap: 25000, fin: 'a' },
+    { W: 317320, eig: 0, b: 30, g: 3, r: 4.25, rvp: 10, afl: 'ann', label: 'E, F, G', i1: 50000, i2: 0, single: true, stap: 50000, fin: 'a' },
+    { W: 277655, eig: 0, b: 20, g: 3, r: 4.25, rvp: 10, afl: 'lin', label: 'E, F, G', i1: 50000, i2: 0, single: true, stap: 25000, fin: 'e' },
+  ]) {
+    await page.goto(URL_BASE + 'ingroeihypotheek'); await page.waitForTimeout(120);
+    for (const [id, v] of [['i_w', s.W], ['i_eigen', s.eig], ['i_bpct', s.b], ['i_g', s.g], ['i_rente', s.r], ['i_rvp', s.rvp], ['i_afl', s.afl], ['i_label', s.label], ['i_ink1', s.i1], ['i_ink2', s.i2], ['i_single', s.single], ['i_aow', false], ['i_aow10', false], ['i_ver', 0], ['i_inkg', 2], ['i_ebv', 0], ['i_bmode', 'eigen'], ['i_bb', 4.5], ['i_bo', 0.5], ['i_stap', s.stap], ['i_start', '2'], ['i_fin', s.fin]]) await setInput(page, id, v);
+    const tool = await page.evaluate(() => ({ steps: LAST.ing.steps.map(x => x.uitgesteld ? { y: x.y, u: 1 } : { y: x.y, k: Math.round(x.koop) }), f: LAST.ing.fracEind }));
+    const ref = R.ingroeiPad({ W: s.W, bpct: s.b / 100, eig: s.eig, rente: s.r, rvp: s.rvp, afl: s.afl, g: s.g / 100, bodem: 0.05, ink: s.i1 + s.i2, inkg: 0.02, single: s.single, label: s.label, stap: s.stap, start: 2, fin: s.fin });
+    const refS = ref.steps.map(x => x.uitgesteld ? { y: x.y, u: 1 } : { y: x.y, k: Math.round(x.koop) });
+    const gelijk = tool.steps.length === refS.length && tool.steps.every((x, i) => x.y === refS[i].y && !!x.u === !!refS[i].u && (x.u || Math.abs(x.k - refS[i].k) <= 1)) && Math.abs(tool.f - ref.fracEind) < 1e-6;
+    t.check(`  ${s.single ? 'alleenstaand' : 'paar'} € ${s.i1 + s.i2}, B ${s.b}%, ${s.fin === 'a' ? 'via A-deel' : 'eigen middelen'}: ${refS.map(x => x.u ? x.y + ':uitgesteld' : x.y + ':' + x.k).join(' ')}`, gelijk, gelijk ? '' : 'tool: ' + JSON.stringify(tool.steps));
+  }
+
   console.log('3b. Bodemrente: eigen percentage of gelijk aan rente A-deel; voorbeeld 10% waardestijging');
   await page.goto(URL_BASE + 'ingroeihypotheek'); await page.waitForTimeout(150);
   for (const [id, v] of [['i_w', 450000], ['i_eigen', 0], ['i_bpct', 20], ['i_g', 1], ['i_rente', 4.2], ['i_bmode', 'rente']]) await setInput(page, id, v);

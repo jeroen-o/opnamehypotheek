@@ -38,12 +38,9 @@ const norm = s => s.replace(/\s+/g, ' ');
     await staat('ingroei', 4, 'bruto ingroei', brA); await staat('ingroei', 4, 'bruto regulier', brR);
     await staat('ingroei', 5, 'afrekening B-deel na 10 jaar', afr10); await staat('ingroei', 5, 'vergoeding boven hoofdsom', afr10 - B);
     await staat('ingroei', 5, 'bepalend', m10 >= b10 ? 'waardestijging is bepalend' : 'bodem is bepalend', true);
-    // ingroeipad onafhankelijk naspelen
-    let frac = s.b / 100, hb = B, laatste = null;
-    for (let y = 2; y < 30 && frac > 1e-9; y += 2) {
-      const claim = Math.max(frac * s.W * Math.pow(1 + s.g / 100, y), hb * Math.pow(1 + bodem, y));
-      const koop = Math.min(Math.max(20000, s.stap), claim), d = koop / claim; frac *= 1 - d; hb *= 1 - d; if (frac < 1e-6) frac = 0; laatste = { y, frac };
-    }
+    // ingroeipad onafhankelijk naspelen (met leenruimte-toets)
+    const pad = R.ingroeiPad({ W: s.W, bpct: s.b / 100, eig: s.eig, rente: s.r, rvp: s.rvp, afl: s.afl, g: s.g / 100, bodem, ink, inkg: 0.02, single: !!s.single, label: s.label, stap: s.stap, start: 2, fin: 'a' });
+    const laatste = pad.volledig ? { y: pad.volledig, frac: 0 } : null;
     await staat('ingroei', 6, 'overname per stap', Math.max(20000, s.stap));
     if (laatste && laatste.frac === 0) await staat('ingroei', 6, 'volledig eigenaar', 'jaar ' + laatste.y, true);
     await staat('ingroei', 7, 'verkoopwaarde na 10 jaar', W10); await staat('ingroei', 7, 'aflossing A-deel', a10);
