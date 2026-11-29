@@ -71,7 +71,7 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
 
   console.log('3-. Eigen geld en kosten koper (standaardvoorbeeld € 75.000, woning € 450.000)');
   await page.goto(URL_BASE + 'ingroeihypotheek'); await page.waitForTimeout(150);
-  for (const [id, v] of [['i_eigauto', true], ['i_w', 450000], ['i_bpct', 20], ['i_ink1', 45000], ['i_ink2', 30000], ['i_single', false], ['i_aow', false], ['i_aow10', false], ['i_ver', 0], ['i_rente', 4.2], ['i_rvp', '10'], ['i_label', 'C, D'], ['i_ebv', 0], ['i_starter', false], ['i_nhg', false]]) await setInput(page, id, v);
+  for (const [id, v] of [['i_eigauto', true], ['i_w', 450000], ['i_bpct', 20], ['i_ink1', 45000], ['i_ink2', 30000], ['i_single', false], ['i_aow', false], ['i_aow10', false], ['i_ver', 0], ['i_rente', 4.2], ['i_rvp', '10'], ['i_label', 'C, D'], ['i_ebv', 0], ['i_starter', false], ['i_nhg', false], ['i_kk_not', ''], ['i_kk_mak', ''], ['i_kk_tax', '']]) await setInput(page, id, v);
   const mx = R.maxHyp({ ink: 75000, rente: 4.2, rvp: 10, label: 'C, D' }).max, nodig = 450000 - 90000 - mx;
   let L = await page.evaluate(() => ({ e: LAST.ing.eigenInbreng, A: LAST.ing.A, okA: LAST.ing.okA, ovb: LAST.ing.ovb, kk: LAST.ing.kkBekend, min: LAST.ing.minEigen, aanvraag: LAST.ing.kkOpAanvraag.length }));
   t.near('  eigen inbreng automatisch = woning − B-deel − max. hypotheek', L.e, nodig);
@@ -88,7 +88,8 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
   await setInput(page, 'i_w', 700000);
   t.near('  starter maar woning boven € 615.000 → volledig 2%', await page.evaluate(() => LAST.ing.ovb), 14000);
   t.check('  leeg kostenveld blijft "op aanvraag" na opmaak', await page.evaluate(() => { const el = document.getElementById('i_kk_mak'); el.dispatchEvent(new Event('blur')); return el.value === '' && el.placeholder === 'op aanvraag'; }));
-  for (const [id, v] of [['i_w', 450000], ['i_starter', false], ['i_nhg', false], ['i_kk_not', ''], ['i_kk_tax', ''], ['i_eigauto', false], ['i_eigen', 0]]) await setInput(page, id, v);
+  for (const [id, v] of [['i_w', 450000], ['i_starter', false], ['i_nhg', false], ['i_kk_not', 1500], ['i_kk_mak', 3500], ['i_kk_tax', 850], ['i_eigauto', false], ['i_eigen', 0]]) await setInput(page, id, v);
+  t.check('  richtbedragen herkend (notaris, makelaar, taxatie)', await page.evaluate(() => LAST.ing.kkPosten.filter(x => x.rb).length === 3 && Math.abs(LAST.ing.kkBekend - 9000 - 5850) < 1));
 
   console.log('3a. Ingroeipad met leenruimte-toets (onafhankelijk nagespeeld)');
   for (const s of [

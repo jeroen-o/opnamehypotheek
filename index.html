@@ -509,14 +509,14 @@ html:not(.locked) #gate{display:none}
         <label class="chk"><input type="checkbox" id="i_starter"> Starter: 18–35 jaar en eerste eigen woning</label>
         <label class="chk"><input type="checkbox" id="i_nhg"> Met NHG (borgtochtprovisie 0,4% over het A-deel)</label>
         <div class="row2" style="margin-top:8px">
-          <div class="fg"><label>Notaris (akte + hypotheek)</label><div class="eur"><input type="text" class="e kk" id="i_kk_not" value="" placeholder="op aanvraag"></div></div>
-          <div class="fg"><label>Aankoopmakelaar</label><div class="eur"><input type="text" class="e kk" id="i_kk_mak" value="" placeholder="op aanvraag"></div></div>
-          <div class="fg"><label>Taxatie</label><div class="eur"><input type="text" class="e kk" id="i_kk_tax" value="" placeholder="op aanvraag"></div></div>
+          <div class="fg"><label>Notaris (akte + hypotheek)</label><div class="eur"><input type="text" class="e kk" id="i_kk_not" value="1500" data-rb="1500" placeholder="op aanvraag"></div></div>
+          <div class="fg"><label>Aankoopmakelaar</label><div class="eur"><input type="text" class="e kk" id="i_kk_mak" value="3500" data-rb="3500" placeholder="op aanvraag"></div></div>
+          <div class="fg"><label>Taxatie</label><div class="eur"><input type="text" class="e kk" id="i_kk_tax" value="850" data-rb="850" placeholder="op aanvraag"></div></div>
           <div class="fg"><label>Hypotheekadvies</label><div class="eur"><input type="text" class="e kk" id="i_kk_adv" value="" placeholder="op aanvraag"></div></div>
           <div class="fg"><label>Bouwkundige keuring</label><div class="eur"><input type="text" class="e kk" id="i_kk_kb" value="" placeholder="op aanvraag"></div></div>
           <div class="fg"><label>Overig (bankgarantie e.d.)</label><div class="eur"><input type="text" class="e kk" id="i_kk_ov" value="" placeholder="op aanvraag"></div></div>
         </div>
-        <div class="hint">Leeg = op aanvraag; vul het bedrag uit de offerte in. Kosten koper kunnen niet worden meegefinancierd (lening max. 100% van de woningwaarde).</div>
+        <div class="hint">Notaris, makelaar en taxatie staan op een indicatief richtbedrag (notaris € 1.200–€ 2.000, aankoopmakelaar € 2.500–€ 4.500, taxatie € 700–€ 1.000). Vervang door de offerte. Leeg = op aanvraag. Kosten koper kunnen niet worden meegefinancierd (lening max. 100% van de woningwaarde).</div>
       </div></div>
 
       <div class="card"><h2>Inkomen (toetsing)</h2><div class="bd">
@@ -799,6 +799,7 @@ html:not(.locked) #gate{display:none}
       <h3>Presentaties</h3>
       <a href="#presentatie-ingroeihypotheek">Presentatie ingroeihypotheek</a>
       <a href="#presentatie-opnamehypotheek">Presentatie opnamehypotheek</a>
+      <a href="starter-75000.html">Opties starter € 75.000</a>
     </nav>
     <div class="sf-col">
       <h3>Normen 2027</h3>
@@ -969,7 +970,7 @@ function calcIngroei(){
   const starter = $('i_starter').checked, metNhg = $('i_nhg').checked;
   const ovb = (starter && W <= 615000) ? 0 : 0.02*W;
   const nhgProv = metNhg ? NORM.nhg.provisie*A : 0;
-  const kkPosten = [['Notaris (akte + hypotheek)','i_kk_not'],['Aankoopmakelaar','i_kk_mak'],['Taxatie','i_kk_tax'],['Hypotheekadvies','i_kk_adv'],['Bouwkundige keuring','i_kk_kb'],['Overig','i_kk_ov']].map(([n,id])=>({n, v:($(id).value.trim()===''?null:parseEur($(id).value))}));
+  const kkPosten = [['Notaris (akte + hypotheek)','i_kk_not'],['Aankoopmakelaar','i_kk_mak'],['Taxatie','i_kk_tax'],['Hypotheekadvies','i_kk_adv'],['Bouwkundige keuring','i_kk_kb'],['Overig','i_kk_ov']].map(([n,id])=>{ const el=$(id), v=(el.value.trim()===''?null:parseEur(el.value)); return {n, v, rb: v!==null && el.dataset.rb!==undefined && v===+el.dataset.rb}; });
   const kkBekend = ovb + nhgProv + kkPosten.reduce((s,x)=>s+(x.v||0),0);
   const kkOpAanvraag = kkPosten.filter(x=>x.v===null).map(x=>x.n);
   const minEigen = Math.max(0, W + ebv - B - mh.max) + kkBekend;
@@ -1048,7 +1049,7 @@ function calcIngroei(){
     e+=`<tr class="tot"><td>Eigen geld voor de woning</td><td>${eur(nodig)}</td></tr>`;
     e+=`<tr><td>Overdrachtsbelasting ${starter && W<=615000 ? '(startersvrijstelling)' : starter ? '2% (woning boven € 615.000, geen startersvrijstelling)' : '2%'}</td><td>${eur(ovb)}</td></tr>`;
     if(metNhg) e+=`<tr><td>NHG-borgtochtprovisie 0,4% over A-deel</td><td>${eur(nhgProv)}</td></tr>`;
-    kkPosten.forEach(x=>{ e+=`<tr><td>${x.n}</td><td>${x.v===null?'<span style="color:var(--muted)">op aanvraag</span>':eur(x.v)}</td></tr>`; });
+    kkPosten.forEach(x=>{ e+=`<tr><td>${x.n}${x.rb?' <span style="color:var(--muted)">· richtbedrag</span>':''}</td><td>${x.v===null?'<span style="color:var(--muted)">op aanvraag</span>':eur(x.v)}</td></tr>`; });
     e+=`<tr class="tot"><td>Kosten koper${kkOpAanvraag.length?' (bekende posten)':''}</td><td>${eur(kkBekend)}</td></tr>`;
     e+=`<tr class="hl"><td>Minimaal eigen geld${kkOpAanvraag.length?' + posten op aanvraag':''}</td><td>${eur(minEigen)}</td></tr>`;
     if(!eigAuto) e+=`<tr><td>Ingevulde eigen inbreng voor de woning</td><td>${eur(eigen)}${eigen+0.5<nodig?' <span class="tag">te laag</span>':''}</td></tr>`;
@@ -1587,12 +1588,12 @@ function buildIngroeiDeck(){
     <div class="body"><div class="sgrid c3">${big('Toetsinkomen', eur(L.inkomen), L.single?'alleenstaand':'huishouden')}${big('Maximale hypotheek', eur(L.mh.max), 'financieringslast '+pct(L.mh.flp,1)+' · toetsrente '+pct(L.mh.tr,2),'n')}${big('Woningwaarde', eur(L.W), tekort>0? 'tekort '+eur(tekort) : 'past binnen de norm','o')}</div>
     ${hbars([{t:'Maximale hypotheek',v:L.mh.max,c:'var(--navy)'},{t:'Woningwaarde',v:L.W,c:'var(--orange-d)'}])}</div>`,
     notes:'Leg uit dat de maximale hypotheek volgt uit het toetsinkomen, de financieringslasttabel 2027 en de toetsrente. Bij een rentevaste periode korter dan 10 jaar wordt met minimaal 5% getoetst.'});
-  S.push({html:`${head('Eigen geld','Hoeveel eigen geld heb je nodig?','De lening mag niet hoger zijn dan de woningwaarde. Wat het A-deel en het B-deel samen niet dekken, en de kosten koper, betaal je uit eigen geld.')}
+  S.push({html:`${head('Eigen geld','Hoeveel eigen geld heb je nodig?')}
     <div class="body"><div class="sgrid c3">${big('Eigen geld voor de woning', eur(L.eigNodig), L.eigNodig>0?'woning − B-deel − max. hypotheek':'de financiering dekt de woning')}${big('Kosten koper', eur(L.kkBekend), L.kkOpAanvraag.length?'+ '+L.kkOpAanvraag.length+' posten op aanvraag':'alle posten ingevuld')}${big('Minimaal eigen geld', eur(L.minEigen), L.kkOpAanvraag.length?'excl. posten op aanvraag':'totaal','o')}</div>
     <table class="stbl"><tr><th>Kostenpost</th><th>Bedrag</th></tr>
       <tr><td>Overdrachtsbelasting ${L.starter&&L.W<=615000?'(startersvrijstelling, 0%)':'2%'}</td><td>${eur(L.ovb)}</td></tr>
       ${L.metNhg?`<tr><td>NHG-borgtochtprovisie 0,4%</td><td>${eur(L.nhgProv)}</td></tr>`:''}
-      ${L.kkPosten.filter(x=>x.v!==null).map(x=>`<tr><td>${x.n}</td><td>${eur(x.v)}</td></tr>`).join('')}
+      ${L.kkPosten.filter(x=>x.v!==null).map(x=>`<tr><td>${x.n}${x.rb?' <span style="color:var(--muted)">· richtbedrag</span>':''}</td><td>${eur(x.v)}</td></tr>`).join('')}
       ${L.kkOpAanvraag.length?`<tr><td>${L.kkOpAanvraag.map(x=>x.replace(/ \(.*\)/,'')).join(', ')}</td><td>op aanvraag</td></tr>`:''}
     </table></div>`,
     notes:'Leg uit dat kosten koper niet kunnen worden meegefinancierd. Overdrachtsbelasting 2027: 2%, of 0% voor starters van 18 tot 35 jaar bij een woning tot € 615.000 (eenmalig). Vraag offertes op voor notaris, makelaar, taxatie en advies en adviseer een buffer.'});
