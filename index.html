@@ -720,7 +720,7 @@ html:not(.locked) #gate{display:none}
       <div id="m_s_gev">
         <div class="card"><h2>Effect studieschuld (DUO)</h2><div class="bd np"><table class="t" id="m_gduo"></table></div></div>
         <div class="two">
-          <div class="card"><h2>Effect aftrekbaar deel (box 1)</h2><div class="bd np"><table class="t" id="m_gbox"></table></div></div>
+          <div class="card"><h2>Effect aftrekbaar deel (box 1, volledige aftrekperiode)</h2><div class="bd np"><table class="t" id="m_gbox"></table></div></div>
           <div class="card"><h2>Effect krediet</h2><div class="bd np"><table class="t" id="m_gkred"></table></div></div>
         </div>
       </div>
@@ -1812,6 +1812,7 @@ function maxTijdlijn(P){
   pers.forEach((x,i)=>{ if(x.aow){ const t=jarenTussen(peil,x.aow); if(t>0 && t<horizon) momenten.push({t, datum:x.aow, wat:`AOW-leeftijd ${i?'partner':'aanvrager'}`}); } });
   P.delen.forEach((d,i)=>{ if(d.box===1 && d.jr<horizon) momenten.push({t:Math.max(0,d.jr), wat:`Einde renteaftrek leningdeel ${i+1} (na ${NF1.format(d.jr)} jaar)`}); });
   momenten.sort((a,b)=>a.t-b.t);
+  for(let i=momenten.length-1;i>0;i--){ if(Math.abs(momenten[i].t-momenten[i-1].t)<1e-9){ momenten[i-1].wat+=' + '+momenten[i].wat.toLowerCase(); momenten.splice(i,1); } }
   const fases = momenten.map(m=>{
     const nu=m.datum || plusMaanden(peil, Math.round(m.t*12));
     const st=pers.map(x=>{ const tA = x.aow ? jarenTussen(peil,x.aow) : Infinity; const aowNu = tA <= m.t+1e-9; return {aowNu, ink: (aowNu && tA>0) ? x.na : x.ink}; });
@@ -1875,7 +1876,7 @@ function calcMax(){
     kpi('Max. hypotheek excl. label', eur(R.maxExcl), R.extraAlleen?'incl. alleenstaanden + '+eur(R.extraAlleen):(meerFasen?'laagste van '+T.fases.length+' toetsmomenten':''), true) +
     kpi('Met energielabel', P.label?eur(R.maxIncl):'—', P.label?'+ '+eur(R.extraLabel)+' (label '+esc(P.label)+')':'kies een label voor de opslag') +
     kpi('Max. bruto last p/m', eur(R.lastMax), 'vóór aftrek verplichtingen') +
-    kpi('Financieringslast', pct(R.p1,1), (R.f<1?'box 3: '+pct(R.p3,1)+' · ':'')+'toetsrente '+pct(R.tr,2));
+    kpi('Financieringslast', pct(R.f>0?R.p1:R.p3,1), (R.f>0&&R.f<1?'box 3: '+pct(R.p3,1)+' · ':R.f<=0?'box 3-tabel · ':'')+'toetsrente '+pct(R.tr,2));
   $('m_mb1').textContent=eur(R.maxExcl); $('m_mb2').textContent=eur(R.lastMax);
   // opbouw (bepalend moment)
   const r2=(l,v,cls='')=>`<tr${cls?` class="${cls}"`:''}><td>${l}</td><td>${v}</td></tr>`;
