@@ -11,7 +11,7 @@ function ref(s){
   const basis=lening(A,s.r,30,s.afl); const extra=[]; let frac=s.b/100, hb=B; const steps=[], sa=[], sb=[];
   const saldo=y=> (y===0?A:saldoNa(basis,y*12)) + extra.reduce((x,e)=> x + (y>e.jaar? saldoNa(e.l,(y-e.jaar)*12) : y===e.jaar? e.l.P : 0),0);
   for(let y=0;y<=30;y++){
-    const Wy=s.W*Math.pow(1+g,y), aS=saldo(y), markt=frac*Wy, bod=hb*Math.pow(1+bodem,y), claim=frac>0?Math.max(markt,bod):0;
+    const Wy=s.W*Math.pow(1+g,y), aS=saldo(y), markt=hb*(1+s.deel*(Wy/s.W-1)), bod=hb*Math.pow(1+bodem,y), claim=frac>0?Math.max(markt,bod):0;
     if(y>=s.start && (y-s.start)%2===0 && frac>1e-9 && y<30){
       const ink=(s.i1+s.i2)*Math.pow(1+s.inkg/100,y);
       const ruimte = s.fin==='a' ? R.maxHyp({ink, single:s.single, rente:s.r, rvp:s.rvp, label:s.label, studie:s.studie}).max - aS - 1000 : Infinity;
@@ -21,7 +21,7 @@ function ref(s){
         if(s.fin==='a'){ const l=lening(koop+1000,s.r,30-y,s.afl); extra.push({jaar:y,l}); extraLast=jaar1(l); nA=aS+koop+1000; }
         steps.push({y,Wy,claim,koop,frac,nf,extraLast,nA,markt:markt>=bod}); frac=nf; hb*=1-d; if(frac<1e-6) frac=0; }
     }
-    sa.push(aS); sb.push(frac>0?Math.max(frac*Wy,hb*Math.pow(1+bodem,y)):0);
+    sa.push(aS); sb.push(frac>0?Math.max(hb*(1+s.deel*(Wy/s.W-1)),hb*Math.pow(1+bodem,y)):0);
   }
   return {steps, sa, sb, fracEind:frac};
 }
@@ -29,14 +29,14 @@ let seed=777; const rnd=()=>{seed=(seed*1103515245+12345)%2147483648; return see
 function scen(){ const single=rnd()<0.5; const b=pick([10,15,20,25,30,40]); const W=pick([250000,300000,380000,450000,550000]);
   return {W, eig:pick([0,0,20000,50000]), b, g:pick([-1,0,2,3,5,8]), r:pick([2.5,3.6,4.25,4.9,5.5]), rvp:pick([5,10,20]), afl:pick(['ann','ann','lin']), label:pick(['E, F, G','C, D','A, B']),
    i1:pick([40000,50000,65000,90000,120000]), i2:single?0:pick([0,25000,45000]), single, studie:pick([0,0,60,150]), inkg:pick([0,2,3.5,6]),
-   bmode:pick(['eigen','eigen','rente']), bb:pick([1.5,2,4.5]), bo:pick([0,0.5,1]), stap:pick([20000,25000,40000,100000]), start:pick([2,4,6]), fin:pick(['a','a','a','e'])}; }
+   bvar:pick(['v5','v2','v0','eigen','eigen']), bdeel:pick([0,50,100,120,150]), bmode:pick(['eigen','eigen','rente']), bb:pick([1.5,2,4.5]), bo:pick([0,0.5,1]), stap:pick([20000,25000,40000,100000]), start:pick([2,4,6]), fin:pick(['a','a','a','e'])}; }
 (async()=>{ const b=await chromium.launch(CH); const c=await b.newContext(); await c.addInitScript(()=>{try{sessionStorage.setItem('wf_ok','1')}catch(e){}});
  const p=await c.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
  await p.goto(require('url').pathToFileURL(path.join(base,'index.html')).href+'#ingroeihypotheek'); await p.waitForTimeout(300);
  const set=(id,v)=>p.evaluate(([id,v])=>{const el=document.getElementById(id); if(el.type==='checkbox') el.checked=v; else el.value=v; el.dispatchEvent(new Event('input'));},[id,v]);
  const N=+process.env.N||120; let ok=0, bad=0, cmp=0;
- for(let k=0;k<N;k++){ const s=scen(); s.bodem = s.bmode==='rente'? s.r : s.bb+s.bo;
-  for(const [id,v] of [['i_eigauto',false],['i_w',s.W],['i_eigen',s.eig],['i_bpct',s.b],['i_g',s.g],['i_rente',s.r],['i_rvp',String(s.rvp)],['i_afl',s.afl],['i_label',s.label],['i_ebv',0],['i_ink1',s.i1],['i_ink2',s.i2],['i_single',s.single],['i_aow',false],['i_aow10',false],['i_ver',s.studie],['i_inkg',s.inkg],['i_bmode',s.bmode],['i_bb',s.bb],['i_bo',s.bo],['i_stap',s.stap],['i_start',String(s.start)],['i_fin',s.fin]]) await set(id,v);
+ for(let k=0;k<N;k++){ const s=scen(); const VV={v5:[5,0],v2:[2,0.5],v0:[0,1.2]}; s.bodem = s.bvar!=='eigen'? VV[s.bvar][0] : s.bmode==='rente'? s.r : s.bb+s.bo; s.deel = s.bvar!=='eigen'? VV[s.bvar][1] : s.bdeel/100;
+  for(const [id,v] of [['i_eigauto',false],['i_w',s.W],['i_eigen',s.eig],['i_bpct',s.b],['i_g',s.g],['i_rente',s.r],['i_rvp',String(s.rvp)],['i_afl',s.afl],['i_label',s.label],['i_ebv',0],['i_ink1',s.i1],['i_ink2',s.i2],['i_single',s.single],['i_aow',false],['i_aow10',false],['i_ver',s.studie],['i_inkg',s.inkg],['i_bvar',s.bvar],['i_bdeel',s.bdeel],['i_bmode',s.bmode],['i_bb',s.bb],['i_bo',s.bo],['i_stap',s.stap],['i_start',String(s.start)],['i_fin',s.fin]]) await set(id,v);
   const T=await p.evaluate(()=>({steps:LAST.ing.steps, sa:LAST.ing.series.a, sb:LAST.ing.series.b, f:LAST.ing.fracEind,
      rows:[...document.querySelectorAll('#i_pad tr')].slice(1).map(tr=>[...tr.children].map(td=>td.textContent))}));
   const Rf=ref(s); const fout=[];
