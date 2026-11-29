@@ -60,7 +60,7 @@ const norm = s => s.replace(/\s+/g, ' ');
   for (const [k, s] of OP.entries()) {
     console.log(`Opnamehypotheek scenario ${k + 1} (W ${s.W}, ${s.age} jr, opname ${s.O}, groei ${s.g}%, restschuld ${s.afl})`);
     await page.goto(URL_BASE + 'opnamehypotheek'); await page.waitForTimeout(150);
-    for (const [id, v] of [['o_w', s.W], ['o_age', s.age], ['o_opn', s.O], ['o_g', s.g], ['o_h', s.H], ['o_rs', s.rs], ['o_rr', s.rr], ['o_rvp', s.rvp], ['o_afl', s.afl], ['o_loop', s.loop], ['o_bb', s.bb], ['o_bo', s.bo], ['o_prem', s.prem], ['o_ink1', s.i1], ['o_ink2', s.i2], ['o_opeet', s.op], ['o_single', !!s.single]]) await setInput(page, id, v);
+    for (const [id, v] of [['o_bvar', 'eigen'], ['o_bdeel', 100], ['o_w', s.W], ['o_age', s.age], ['o_opn', s.O], ['o_g', s.g], ['o_h', s.H], ['o_rs', s.rs], ['o_rr', s.rr], ['o_rvp', s.rvp], ['o_afl', s.afl], ['o_loop', s.loop], ['o_bb', s.bb], ['o_bo', s.bo], ['o_prem', s.prem], ['o_ink1', s.i1], ['o_ink2', s.i2], ['o_opeet', s.op], ['o_single', !!s.single]]) await setInput(page, id, v);
     await page.goto(URL_BASE + 'presentatie-opnamehypotheek'); await page.waitForTimeout(250);
     const share = s.O / s.W, bodem = (s.bb + s.bo) / 100;
     const rsAt = h => s.afl === 'ann' ? (h >= s.loop ? 0 : R.lening(s.rs, s.rr, s.loop, h * 12, 'ann').saldo) : s.rs;
@@ -72,7 +72,7 @@ const norm = s => s.replace(/\s+/g, ' ');
     const werk = s.afl === 'avr' ? s.rs * s.rr / 1200 : s.rs * R.annF(s.rr, s.loop * 12);
     await staat('opname', 0, 'woningwaarde', s.W); await staat('opname', 0, 'opname', s.O); await staat('opname', 0, 'leeftijd', s.age + ' jaar', true);
     await staat('opname', 2, 'bestaande hypotheek', s.rs); await staat('opname', 2, 'overwaarde', s.W - s.rs); await staat('opname', 2, 'blijft vrij', s.W - s.rs - s.O);
-    await staat('opname', 4, 'aandeel geldverstrekker', R.pct(share * 100, 1), true);
+    await staat('opname', 4, 'variant: 100% van de waardestijging', '100% van de waardestijging', true);
     await staat('opname', 5, 'staffelmaximum', s.W * R.staffel(s.age) / 100); await staat('opname', 5, 'netto uitkering', s.O * (1 - s.prem / 100));
     await staat('opname', 6, `afrekening na ${s.H} jaar`, cH.c); await staat('opname', 6, 'kosten per jaar', R.pct(effK, 2), true);
     for (const h of [...new Set([5, 10, 15, 20, 25, s.H])]) { const x = claim(h); await staat('opname', 7, `scenario ${h} jaar afrekening`, x.c); await staat('opname', 7, `scenario ${h} jaar netto`, Math.max(0, x.Wt - x.c - rsAt(h))); }

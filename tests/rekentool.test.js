@@ -146,7 +146,7 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
   ];
   await page.goto(URL_BASE + 'opnamehypotheek'); await page.waitForTimeout(150);
   for (const s of OP) {
-    for (const [id, v] of [['o_w', s.W], ['o_age', s.age], ['o_opn', s.O], ['o_g', s.g], ['o_h', s.H], ['o_rs', s.rs], ['o_rr', s.rr], ['o_afl', s.afl], ['o_loop', s.loop], ['o_prem', s.prem], ['o_bb', 4.5], ['o_bo', 0.5]]) await setInput(page, id, v);
+    for (const [id, v] of [['o_bvar', 'eigen'], ['o_bdeel', 100], ['o_w', s.W], ['o_age', s.age], ['o_opn', s.O], ['o_g', s.g], ['o_h', s.H], ['o_rs', s.rs], ['o_rr', s.rr], ['o_afl', s.afl], ['o_loop', s.loop], ['o_prem', s.prem], ['o_bb', 4.5], ['o_bo', 0.5]]) await setInput(page, id, v);
     const Wt = s.W * Math.pow(1 + s.g / 100, s.H);
     const rs = s.afl === 'ann' ? (s.H >= s.loop ? 0 : R.lening(s.rs, s.rr, s.loop, s.H * 12, 'ann').saldo) : s.rs;
     const claim = Math.min(Math.max(s.O / s.W * Wt, s.O * Math.pow(1.05, s.H)), Math.max(0, Wt - rs));
@@ -157,6 +157,24 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
     t.near(`${pre} afrekening na ${s.H} jaar`, R.num(kpi[2]), claim);
     t.near(`${pre} netto erfgenamen`, R.num(kpi[3]), Math.max(0, Wt - claim - rs));
   }
+
+  console.log('4b. Opnamehypotheek: drie varianten, opname € 0 en restschuld boven woningwaarde');
+  for (const [id, v] of [['o_w', 500000], ['o_age', 75], ['o_opn', 100000], ['o_rs', 0], ['o_h', 15], ['o_prem', 1], ['o_afl', 'avr']]) await setInput(page, id, v);
+  const ov = { v5: [0.05, 0], v2: [0.02, 0.5], v0: [0, 1.2] };
+  for (const [k, [bod, dl]] of Object.entries(ov)) for (const g of [0, 3, 6]) {
+    await setInput(page, 'o_bvar', k); await setInput(page, 'o_g', g);
+    const c = await page.evaluate(() => LAST.op.c.claim);
+    t.near(`  ${k} bij ${g}% p.j.: afrekening na 15 jaar`, c, Math.max(100000 * (1 + dl * (Math.pow(1 + g / 100, 15) - 1)), 100000 * Math.pow(1 + bod, 15)));
+  }
+  const ot = await page.evaluate(() => [...document.querySelectorAll('#o_bvartbl tr')].slice(1, 4).map(r => [...r.cells].map(c => c.textContent)));
+  t.near('  vergelijkingstabel v2 bij 4%', R.num(ot[1][3]), Math.max(100000 * (1 + 0.5 * (Math.pow(1.04, 15) - 1)), 100000 * Math.pow(1.02, 15)));
+  t.check('  omslagpunt v2 getoond', /p\.j\./.test(ot[1][7]), ot[1][7]);
+  await setInput(page, 'o_opn', 0);
+  t.check('  opname € 0: "Vul een gewenste opname in"', (await page.textContent('#o_hero')).includes('Vul een gewenste opname in'));
+  await setInput(page, 'o_opn', 50000); await setInput(page, 'o_rs', 600000); await setInput(page, 'o_g', 0);
+  t.check('  restschuld > woningwaarde: tekort € 100.000 in afrekening', /Niet gedekte restschuld[\s\S]*100\.000/.test(await page.textContent('#o_exit1')));
+  t.check('  restschuld > woningwaarde: toetsregel', (await page.textContent('#o_checks')).includes('niet gedekt'));
+  for (const [id, v] of [['o_bvar', 'eigen'], ['o_bdeel', 100], ['o_rs', 80000], ['o_g', 3]]) await setInput(page, id, v);
 
   console.log('5. Afdrukken: rekenrapporten en handouts worden zonder fouten opgebouwd');
   await page.evaluate(() => { window.__printed = []; window.open = () => { const doc = { html: '', write(h) { this.html += h; }, close() { window.__printed.push(this.html); } }; return { document: doc, focus() {}, print() {} }; }; });
