@@ -36,7 +36,7 @@ function scen(){ const single=rnd()<0.5; const b=pick([10,15,20,25,30,40]); cons
  const set=(id,v)=>p.evaluate(([id,v])=>{const el=document.getElementById(id); if(el.type==='checkbox') el.checked=v; else el.value=v; el.dispatchEvent(new Event('input'));},[id,v]);
  const N=+process.env.N||120; let ok=0, bad=0, cmp=0;
  for(let k=0;k<N;k++){ const s=scen(); s.bodem = s.bmode==='rente'? s.r : s.bb+s.bo;
-  for(const [id,v] of [['i_w',s.W],['i_eigen',s.eig],['i_bpct',s.b],['i_g',s.g],['i_rente',s.r],['i_rvp',String(s.rvp)],['i_afl',s.afl],['i_label',s.label],['i_ebv',0],['i_ink1',s.i1],['i_ink2',s.i2],['i_single',s.single],['i_aow',false],['i_aow10',false],['i_ver',s.studie],['i_inkg',s.inkg],['i_bmode',s.bmode],['i_bb',s.bb],['i_bo',s.bo],['i_stap',s.stap],['i_start',String(s.start)],['i_fin',s.fin]]) await set(id,v);
+  for(const [id,v] of [['i_eigauto',false],['i_w',s.W],['i_eigen',s.eig],['i_bpct',s.b],['i_g',s.g],['i_rente',s.r],['i_rvp',String(s.rvp)],['i_afl',s.afl],['i_label',s.label],['i_ebv',0],['i_ink1',s.i1],['i_ink2',s.i2],['i_single',s.single],['i_aow',false],['i_aow10',false],['i_ver',s.studie],['i_inkg',s.inkg],['i_bmode',s.bmode],['i_bb',s.bb],['i_bo',s.bo],['i_stap',s.stap],['i_start',String(s.start)],['i_fin',s.fin]]) await set(id,v);
   const T=await p.evaluate(()=>({steps:LAST.ing.steps, sa:LAST.ing.series.a, sb:LAST.ing.series.b, f:LAST.ing.fracEind,
      rows:[...document.querySelectorAll('#i_pad tr')].slice(1).map(tr=>[...tr.children].map(td=>td.textContent))}));
   const Rf=ref(s); const fout=[];

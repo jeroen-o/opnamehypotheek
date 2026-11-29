@@ -21,7 +21,7 @@ const norm = s => s.replace(/\s+/g, ' ');
   for (const [k, s] of ING.entries()) {
     console.log(`Ingroeihypotheek scenario ${k + 1} (W ${s.W}, B ${s.b}%, groei ${s.g}%, ${s.afl}, rentevast ${s.rvp} jr)`);
     await page.goto(URL_BASE + 'ingroeihypotheek'); await page.waitForTimeout(150);
-    for (const [id, v] of [['i_w', s.W], ['i_eigen', s.eig], ['i_bpct', s.b], ['i_g', s.g], ['i_rente', s.r], ['i_rvp', s.rvp], ['i_afl', s.afl], ['i_label', s.label], ['i_ink1', s.i1], ['i_ink2', s.i2], ['i_woz', s.woz], ['i_bb', s.bb], ['i_bo', s.bo], ['i_stap', s.stap], ['i_single', !!s.single], ['i_ebv', 0], ['i_tax', 'auto']]) await setInput(page, id, v);
+    for (const [id, v] of [['i_eigauto', false], ['i_w', s.W], ['i_eigen', s.eig], ['i_bpct', s.b], ['i_g', s.g], ['i_rente', s.r], ['i_rvp', s.rvp], ['i_afl', s.afl], ['i_label', s.label], ['i_ink1', s.i1], ['i_ink2', s.i2], ['i_woz', s.woz], ['i_bb', s.bb], ['i_bo', s.bo], ['i_stap', s.stap], ['i_single', !!s.single], ['i_ebv', 0], ['i_tax', 'auto']]) await setInput(page, id, v);
     await page.goto(URL_BASE + 'presentatie-ingroeihypotheek'); await page.waitForTimeout(250);
     const B = s.W * s.b / 100, A = s.W - B - s.eig, bodem = (s.bb + s.bo) / 100, ink = s.i1 + s.i2, hi = Math.max(s.i1, s.i2);
     const mh = R.maxHyp({ ink, single: !!s.single, rente: s.r, rvp: s.rvp, label: s.label });
@@ -33,20 +33,22 @@ const norm = s => s.replace(/\s+/g, ' ');
     await staat('ingroei', 0, 'woningwaarde', s.W); await staat('ingroei', 0, 'netto maandlast', netA); await staat('ingroei', 0, 'B-deel', B);
     await staat('ingroei', 2, 'toetsinkomen', ink); await staat('ingroei', 2, 'maximale hypotheek', mh.max);
     if (s.W > mh.max) await staat('ingroei', 2, 'tekort', s.W - mh.max);
-    await staat('ingroei', 3, 'A-deel', A);
-    await staat('ingroei', 4, 'netto ingroei', netA); await staat('ingroei', 4, 'netto regulier', netR); await staat('ingroei', 4, 'verschil', netR - netA);
-    await staat('ingroei', 4, 'bruto ingroei', brA); await staat('ingroei', 4, 'bruto regulier', brR);
-    await staat('ingroei', 5, 'afrekening B-deel na 10 jaar', afr10); await staat('ingroei', 5, 'vergoeding boven hoofdsom', afr10 - B);
-    await staat('ingroei', 5, 'bepalend', m10 >= b10 ? 'waardestijging is bepalend' : 'bodem is bepalend', true);
+    const eigNodig = Math.max(0, s.W - B - mh.max);
+    await staat('ingroei', 3, 'eigen geld voor de woning', eigNodig); await staat('ingroei', 3, 'overdrachtsbelasting 2%', 0.02 * s.W); await staat('ingroei', 3, 'minimaal eigen geld', eigNodig + 0.02 * s.W);
+    await staat('ingroei', 4, 'A-deel', A);
+    await staat('ingroei', 5, 'netto ingroei', netA); await staat('ingroei', 5, 'netto regulier', netR); await staat('ingroei', 5, 'verschil', netR - netA);
+    await staat('ingroei', 5, 'bruto ingroei', brA); await staat('ingroei', 5, 'bruto regulier', brR);
+    await staat('ingroei', 6, 'afrekening B-deel na 10 jaar', afr10); await staat('ingroei', 6, 'vergoeding boven hoofdsom', afr10 - B);
+    await staat('ingroei', 6, 'bepalend', m10 >= b10 ? 'waardestijging is bepalend' : 'bodem is bepalend', true);
     // ingroeipad onafhankelijk naspelen (met leenruimte-toets)
     const pad = R.ingroeiPad({ W: s.W, bpct: s.b / 100, eig: s.eig, rente: s.r, rvp: s.rvp, afl: s.afl, g: s.g / 100, bodem, ink, inkg: 0.02, single: !!s.single, label: s.label, stap: s.stap, start: 2, fin: 'a' });
     const laatste = pad.volledig ? { y: pad.volledig, frac: 0 } : null;
-    await staat('ingroei', 6, 'overname per stap', Math.max(20000, s.stap));
-    if (laatste && laatste.frac === 0) await staat('ingroei', 6, 'volledig eigenaar', 'jaar ' + laatste.y, true);
-    await staat('ingroei', 7, 'verkoopwaarde na 10 jaar', W10); await staat('ingroei', 7, 'aflossing A-deel', a10);
-    await staat('ingroei', 7, 'afrekening B-deel', afr10); await staat('ingroei', 7, 'overwaarde', W10 - a10 - afr10);
-    await staat('ingroei', 8, 'A-deel in toetsing', A); await staat('ingroei', 8, 'maximum in toetsing', mh.max);
-    await staat('ingroei', 11, 'verschil in samenvatting', netR - netA);
+    await staat('ingroei', 7, 'overname per stap', Math.max(20000, s.stap));
+    if (laatste && laatste.frac === 0) await staat('ingroei', 7, 'volledig eigenaar', 'jaar ' + laatste.y, true);
+    await staat('ingroei', 8, 'verkoopwaarde na 10 jaar', W10); await staat('ingroei', 8, 'aflossing A-deel', a10);
+    await staat('ingroei', 8, 'afrekening B-deel', afr10); await staat('ingroei', 8, 'overwaarde', W10 - a10 - afr10);
+    await staat('ingroei', 9, 'A-deel in toetsing', A); await staat('ingroei', 9, 'maximum in toetsing', mh.max);
+    await staat('ingroei', 12, 'verschil in samenvatting', netR - netA);
   }
 
   // ---------------- OPNAMEHYPOTHEEK ----------------
