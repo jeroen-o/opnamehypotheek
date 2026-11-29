@@ -69,6 +69,20 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
     t.near(`${pre} ingroeipad jaar 2 waarde B-deel`, R.num(rij[2]), Math.max(s.b / 100 * s.W * Math.pow(1 + s.g / 100, 2), B * Math.pow(1.05, 2)));
   }
 
+  console.log('3b. Bodemrente: eigen percentage of gelijk aan rente A-deel; voorbeeld 10% waardestijging');
+  await page.goto(URL_BASE + 'ingroeihypotheek'); await page.waitForTimeout(150);
+  for (const [id, v] of [['i_w', 450000], ['i_eigen', 0], ['i_bpct', 20], ['i_g', 1], ['i_rente', 4.2], ['i_bmode', 'rente']]) await setInput(page, id, v);
+  let kb = await page.evaluate(() => [...document.querySelectorAll('#i_kpis .kpi .v')].map(e => e.textContent));
+  t.near('  bodem = rente A-deel (4,2%): B-deel na 10 jaar', R.num(kb[2]), Math.max(0.2 * 450000 * Math.pow(1.01, 10), 90000 * Math.pow(1.042, 10)));
+  await setInput(page, 'i_bmode', 'eigen'); await setInput(page, 'i_bb', 2); await setInput(page, 'i_bo', 0);
+  kb = await page.evaluate(() => [...document.querySelectorAll('#i_kpis .kpi .v')].map(e => e.textContent));
+  t.near('  bodem 2%, waardestijging 1%: bodem bepalend', R.num(kb[2]), 90000 * Math.pow(1.02, 10));
+  await setInput(page, 'i_g', 10);
+  kb = await page.evaluate(() => [...document.querySelectorAll('#i_kpis .kpi .v')].map(e => e.textContent));
+  t.near('  bodem 2%, waardestijging 10%: aandeel in de waarde bepalend', R.num(kb[2]), 90000 * Math.pow(1.10, 10));
+  t.check('  voorbeeldtekst: B-deel € 90.000, 10% stijging → € 9.000', /€\s9\.000/.test(await page.textContent('#i_bvb')));
+  await setInput(page, 'i_bb', 4.5); await setInput(page, 'i_bo', 0.5); await setInput(page, 'i_g', 3);
+
   console.log('4. Opnamehypotheek');
   const OP = [
     { W: 550000, age: 72, O: 110000, g: 3, H: 12, rs: 80000, rr: 3.9, afl: 'avr', loop: 20, prem: 1 },
