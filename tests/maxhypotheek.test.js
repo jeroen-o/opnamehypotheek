@@ -84,6 +84,13 @@ function ref({ ink, single = false, aow = false, rente, rvp = 10, box1 = 1, duo 
   t.near('  + energielabel A/B (€ 10.000)', R.num(k2[1]), r2 + 10000);
   t.check('  effect-tabellen gevuld (DUO 6, box 1 5, krediet 4 rijen)', await page.evaluate(() => [document.querySelectorAll('#m_gduo tr').length, document.querySelectorAll('#m_gbox tr').length, document.querySelectorAll('#m_gkred tr').length].join()) === '8,6,5');
 
+  console.log('5. Afdrukken rekenrapport');
+  await page.goto(URL_BASE + 'maximale-hypotheek'); await page.waitForTimeout(200);
+  await page.evaluate(() => { window.__p = []; window.open = () => { const doc = { html: '', write(h) { this.html += h; }, close() { window.__p.push(this.html); } }; return { document: doc, focus() {}, print() {} }; }; });
+  await page.click('#p-max .intro .btn'); await page.waitForTimeout(150);
+  const html = await page.evaluate(() => window.__p[0] || '');
+  t.check('  rapport bevat samenvatting, uitgangspunten, opbouw, rente-overzicht en effect-tabellen', ['Rekenrapport Maximale hypotheek', 'Uitgangspunten', 'Opbouw', 'Overzicht per rente', 'Effect studieschuld'].every(s => html.includes(s)));
+
   t.check('Geen JavaScript-fouten', errors.length === 0, errors.join('; '));
   console.log(`\nMax. hypotheek: ${t.ok} geslaagd, ${t.fout} mislukt`);
   await browser.close(); process.exit(t.fout ? 1 : 0);
