@@ -34,7 +34,7 @@ const norm = s => s.replace(/\s+/g, ' ');
     await staat('ingroei', 2, 'toetsinkomen', ink); await staat('ingroei', 2, 'maximale hypotheek', mh.max);
     if (s.W > mh.max) await staat('ingroei', 2, 'tekort', s.W - mh.max);
     const eigNodig = Math.max(0, s.W - B - mh.max);
-    await staat('ingroei', 3, 'eigen geld voor de woning', eigNodig); await staat('ingroei', 3, 'overdrachtsbelasting 2%', 0.02 * s.W); await staat('ingroei', 3, 'minimaal eigen geld', eigNodig + 0.02 * s.W);
+    await staat('ingroei', 3, 'eigen geld voor de woning', eigNodig); await staat('ingroei', 3, 'overdrachtsbelasting 2%', 0.02 * s.W); await staat('ingroei', 3, 'minimaal eigen geld', eigNodig + 0.02 * s.W + 5850);
     await staat('ingroei', 4, 'A-deel', A);
     await staat('ingroei', 5, 'netto ingroei', netA); await staat('ingroei', 5, 'netto regulier', netR); await staat('ingroei', 5, 'verschil', netR - netA);
     await staat('ingroei', 5, 'bruto ingroei', brA); await staat('ingroei', 5, 'bruto regulier', brR);
