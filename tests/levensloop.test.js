@@ -1,0 +1,42 @@
+// Test van de pagina "Levensloopinkomen & risico verstrekker": leencapaciteit tegen de referentie (Trhk 2027 tabellen 1–4).
+const path = require('path');
+const { pathToFileURL } = require('url');
+const R = require('./referentie');
+const { openBrowser, teller } = require('./helpers');
+const URL = pathToFileURL(path.join(__dirname, '..', 'levensloop.html')).href;
+const G = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5];
+const kol = r => { const c = G.findIndex(g => r <= g); return c < 0 ? 11 : c; };
+const p = (tab, ink, r) => { let row = R.FL[tab][0]; for (const x of R.FL[tab]) if (x[0] > 0 && ink >= x[0]) row = x; return row[kol(r) + 1]; };
+const mh = (tab, ink, r) => ink * p(tab, ink, r) / 1200 / R.annF(r, 360);
+
+(async () => {
+  const { browser, page, errors } = await openBrowser();
+  const t = teller();
+  await page.goto(URL); await page.waitForTimeout(250);
+  const rij = async () => page.evaluate(() => [...document.querySelectorAll('#tbl5 tr')].slice(1).map(r => [...r.cells].map(c => c.textContent)));
+  let rows = await rij();
+  console.log('Levensloop — standaard (€ 56.610, 4,5%, 2,5% / 2,0%)');
+  t.near('  25 jaar: max. box 1 = maxHyp referentie', R.num(rows[0][5]), R.maxHyp({ ink: 56610, rente: 4.5, rvp: 10 }).max);
+  t.near('  25 jaar: max. box 3 (tabel 3)', R.num(rows[0][6]), mh(3, 56610, 4.5));
+  const ink35 = 75660 * Math.pow(1.025, 10);
+  t.near('  35 jaar: geïndexeerd inkomen', R.num(rows[2][3]), ink35);
+  t.near('  35 jaar: max. box 1', R.num(rows[2][5]), mh(1, ink35, 4.5));
+  const ink70 = 45800 * Math.pow(1.025, 42) * Math.pow(1.02, 3);
+  t.near('  70 jaar: AOW-tabel 2', R.num(rows[9][5]), mh(2, ink70, 4.5), 2);
+  const ink60 = 73400 * Math.pow(1.025, 35), na60 = 45800 * Math.pow(1.025, 35);
+  t.near('  60 jaar: laagste van huidig inkomen en pensioentoets', R.num(rows[7][5]), Math.min(mh(1, ink60, 4.5), mh(2, na60, 4.5)), 2);
+  // risico: woonquote jaar 0 = jaarlast / inkomen
+  const H = R.maxHyp({ ink: 56610, rente: 4.5, rvp: 10 }).max, last = H * R.annF(4.5, 360) * 12;
+  const rk = await page.evaluate(() => [...document.querySelectorAll('#tblrisk tr')].slice(1, 3).map(r => [...r.cells].map(c => c.textContent)));
+  t.near('  risico jaar 0: woonquote (in 0,1%)', R.num(rk[0][3]) * 10, last / 56610 * 1000, 1);
+  t.near('  risico jaar 0: LTV 100%', R.num(rk[0][8]), 100, 0.1);
+  t.check('  stresstest-tekst aanwezig', /inkomensval na 5 jaar/.test(await page.textContent('#stress')));
+  // alleenstaand + andere rente
+  await page.evaluate(() => { document.getElementById('l_single').checked = true; document.getElementById('l_r').value = '3.8'; document.getElementById('l_r').dispatchEvent(new Event('input')); });
+  rows = await rij();
+  t.near('  alleenstaand, 3,8%: 25 jaar box 1', R.num(rows[0][5]), R.maxHyp({ ink: 56610, rente: 3.8, rvp: 10, single: true }).max);
+  t.check('  geen JS-fouten', errors.length === 0, errors.join('; '));
+  await browser.close();
+  console.log(`Levensloop: ${t.ok} geslaagd, ${t.fout} mislukt`);
+  process.exit(t.fout ? 1 : 0);
+})();
