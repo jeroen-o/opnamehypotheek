@@ -106,6 +106,7 @@ const { URL_BASE, openBrowser, teller, setInput } = require('./helpers');
     if (route.startsWith('presentatie')) { const n = (html.match(/<h4>Uitleg<\/h4>/g) || []).length; const s = await page.evaluate(r => document.querySelectorAll('#deck-' + (r.includes('ingroei') ? 'ingroei' : 'opname') + ' .slide').length, route); t.check(`  handout ${route}: uitleg bij elke dia (${n}/${s})`, n === s); }
   }
 
+  t.check('Site staat op noindex', await page.evaluate(() => /noindex/.test(document.querySelector('meta[name=robots]')?.content || '')));
   t.check('Geen JavaScript-fouten', errors.length === 0, errors.join('; '));
   console.log(`\nRekentool: ${t.ok} geslaagd, ${t.fout} mislukt`);
   await browser.close(); process.exit(t.fout ? 1 : 0);
