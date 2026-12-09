@@ -3,10 +3,10 @@
   "private": true,
   "description": "WoonFixx-rekentool Ingroei- en Opnamehypotheek (normen 2027) — tests",
   "scripts": {
-    "test": "node tests/rekentool.test.js && node tests/ingroeipad.fuzz.test.js && node tests/presentaties.test.js && node tests/maxhypotheek.test.js && node tests/maxhypotheek.fuzz.test.js && node tests/opname.fuzz.test.js && node tests/starter.test.js && node tests/levensloop.test.js && node tests/wachtwoord.test.js",
+    "test": "node tests/rekentool.test.js && node tests/ingroeipad.fuzz.test.js && node tests/presentaties.test.js && node tests/maxhypotheek.test.js && node tests/maxhypotheek.fuzz.test.js && node tests/opname.fuzz.test.js && node tests/starter.test.js && node tests/levensloop.test.js && node tests/uitgelegd.test.js && node tests/wachtwoord.test.js",
     "test:rekentool": "node tests/rekentool.test.js",
     "test:presentaties": "node tests/presentaties.test.js",
-    "test:wachtwoord": "node tests/starter.test.js && node tests/levensloop.test.js && node tests/wachtwoord.test.js",
+    "test:wachtwoord": "node tests/starter.test.js && node tests/levensloop.test.js && node tests/uitgelegd.test.js && node tests/wachtwoord.test.js",
     "test:maxhypotheek": "node tests/maxhypotheek.test.js"
   },
   "devDependencies": {

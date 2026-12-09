@@ -11,6 +11,7 @@ Controleren de rekentool en de presentaties in `index.html` met een **onafhankel
 | `opname.fuzz.test.js` | 400 willekeurige opnamescenario's (incl. de drie varianten) tegen een onafhankelijke herberekening: afrekening, restschuldgarantie, netto erfgenamen, staffel, LTV, Trhk-toets. |
 | `starter.test.js` | Losse pagina `starter-75000.html`: alle opties tegen de referentie (Trhk 2027), alleenstaand en samen. |
 | `levensloop.test.js` | Pagina `levensloop.html`: leencapaciteit box 1/box 3, AOW- en pensioentoets en risicotabel tegen de referentie (Trhk 2027). |
+| `uitgelegd.test.js` | Pagina `uitgelegd.html`: maandlast en schuldrest annuïteit, bijgeschreven rente en de samengevoegde schuld tegen een eigen herberekening. |
 | `wachtwoord.test.js` | Wachtwoordpagina (juist wachtwoord via `WF_PASSWORD`). |
 | `presentaties.test.js` | Elk bedrag in beide presentaties wordt nagerekend en moet exact op de juiste dia staan (2 scenario's per presentatie). |
 
