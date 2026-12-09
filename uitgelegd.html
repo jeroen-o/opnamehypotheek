@@ -176,7 +176,7 @@ ul.l{padding-left:18px}ul.l li{margin:6px 0}
     <div class="inputs">
       <div class="fg"><label for="b_h">Hoogte hypotheek</label><div class="w eur"><input id="b_h" inputmode="numeric" value="100.000"></div></div>
       <div class="fg"><label for="b_r">Rente per jaar</label><div class="w pc"><input id="b_r" inputmode="decimal" value="2,0"></div></div>
-      <div class="fg"><label for="b_g">Waardestijging per jaar</label><div class="w pc"><input id="b_g" inputmode="decimal" value="2,5"></div></div>
+      <div class="fg"><label for="b_g">Waardestijging per jaar (mag negatief)</label><div class="w pc"><input id="b_g" inputmode="text" value="2,5" title="Een daling vul je in met een min, bijvoorbeeld -1,5"></div></div>
     </div>
     <div class="uk k4" id="k2"></div>
     <div class="chart" id="g2"></div>
@@ -188,7 +188,7 @@ ul.l{padding-left:18px}ul.l li{margin:6px 0}
     <div class="inputs i3">
       <label class="chk"><input type="checkbox" id="w_on" checked> Woningwaarde toevoegen</label>
       <div class="fg wv"><label for="w_h">Woningwaarde nu</label><div class="w eur"><input id="w_h" inputmode="numeric" value="500.000"></div></div>
-      <div class="fg wv"><label for="w_g">Waardestijging per jaar</label><div class="w pc"><input id="w_g" inputmode="decimal" value="2,5"></div></div>
+      <div class="fg wv"><label for="w_g">Waardestijging per jaar (mag negatief)</label><div class="w pc"><input id="w_g" inputmode="text" value="2,5" title="Een daling vul je in met een min, bijvoorbeeld -1,5"></div></div>
     </div>
     <div class="uk" id="k3"></div>
     <div class="chart" id="g3"></div>
@@ -238,7 +238,7 @@ ul.l{padding-left:18px}ul.l li{margin:6px 0}
 const NF0=new Intl.NumberFormat('nl-NL',{maximumFractionDigits:0}),NF1=new Intl.NumberFormat('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:2});
 const eur=n=>(n<0?'−\u00a0':'')+'€\u00a0'+NF0.format(Math.abs(Math.round(n)));
 const pct=n=>NF1.format(n)+'%';
-const num=s=>{const v=parseFloat(String(s).replace(/\./g,'').replace(/[^\d,-]/g,'').replace(',','.'));return isNaN(v)?0:v;};
+const num=s=>{const v=parseFloat(String(s).replace(/[−–]/g,'-').replace(/\./g,'').replace(/[^\d,-]/g,'').replace(',','.'));return isNaN(v)?0:v;};
 const $=id=>document.getElementById(id);
 const N=30;
 // 1: annuïteit, maandelijkse betaling, schuldrest per jaareinde
@@ -288,7 +288,7 @@ function calc(){
   $('k2').innerHTML=kp([['Maandlast','€ 0'],['Schuld na 15 jaar',eur(B[15])],['Schuld na 30 jaar',eur(B[N]),1],['Met waardestijging na 30 jaar',eur(G2[N])]]);
   chart($('g2'),[{d:B.map(()=>H2),c:'#F6A21D'},{d:B.map(v=>v-H2),c:'#fbd28c'}],{lines:[{d:G2,c:'#1a8f5c'}],aria:'Oplopende schuld bij bijgeschreven rente',tip:t=>`Schuld ${eur(B[t])}<br>Waarvan rente ${eur(B[t]-H2)}<br>Met waardestijging ${eur(G2[t])}<br>Verschil ${eur(G2[t]-B[t])}`});
   const dbl=r2>0?Math.log(2)/Math.log(1+r2/100):null;
-  $('u2').innerHTML=`<p>Je betaalt niets per maand. De rente van ${pct(r2)} wordt elk jaar bij de schuld opgeteld, en het jaar daarop betaal je ook rente over die rente (rente op rente). Zo groeit de lening van ${eur(H2)} in 30 jaar naar <b>${eur(B[N])}</b>.</p><p>${dbl?`Bij ${pct(r2)} verdubbelt de schuld in ongeveer ${NF0.format(dbl)} jaar.`:'Bij 0% rente blijft de schuld gelijk.'}</p><p>De groene lijn laat zien wat ${eur(H2)} waard wordt bij een waardestijging van ${pct(g2)} per jaar: na 30 jaar <b>${eur(G2[N])}</b>. ${G2[N]>=B[N]?`Dat is ${eur(G2[N]-B[N])} méér dan de schuld met bijgeschreven rente: de waardestijging ligt boven de rentebijschrijving.`:`Dat is ${eur(B[N]-G2[N])} minder dan de schuld met bijgeschreven rente: de rentebijschrijving gaat dan sneller dan de waardestijging.`}</p>`;
+  $('u2').innerHTML=`<p>Je betaalt niets per maand. De rente van ${pct(r2)} wordt elk jaar bij de schuld opgeteld, en het jaar daarop betaal je ook rente over die rente (rente op rente). Zo groeit de lening van ${eur(H2)} in 30 jaar naar <b>${eur(B[N])}</b>.</p><p>${dbl?`Bij ${pct(r2)} verdubbelt de schuld in ongeveer ${NF0.format(dbl)} jaar.`:'Bij 0% rente blijft de schuld gelijk.'}</p><p>De groene lijn laat zien wat ${eur(H2)} waard wordt bij een ${g2<0?`waardedaling van ${pct(-g2)}`:`waardestijging van ${pct(g2)}`} per jaar: na 30 jaar <b>${eur(G2[N])}</b>. ${G2[N]>=B[N]?`Dat is ${eur(G2[N]-B[N])} méér dan de schuld met bijgeschreven rente: de waardestijging ligt boven de rentebijschrijving.`:`Dat is ${eur(B[N]-G2[N])} minder dan de schuld met bijgeschreven rente: de rentebijschrijving gaat dan sneller dan de waardestijging.`}</p>`;
   // 3
   const minT=T.reduce((m,v,i)=>v<T[m]?i:m,0);
   const won=$('w_on').checked,Wh=Math.max(0,num($('w_h').value)),wg=Math.min(20,Math.max(-10,num($('w_g').value)));
@@ -299,7 +299,7 @@ function calc(){
   chart($('g3'),[{d:A.rest,c:'#253659'},{d:B,c:'#F6A21D'}],{lines:[{d:T,c:'#c8333f'}].concat(won?[{d:Wd,c:'#1a8f5c'}]:[]),aria:'Samengevoegde schuld',
     tip:t=>`Consument deel ${eur(A.rest[t])}<br>Geldverstrekker deel ${eur(B[t])}<br><b>Totaal ${eur(T[t])}</b>`+(won?`<br>Woningwaarde ${eur(Wd[t])}<br>Overwaarde ${eur(Wd[t]-T[t])}`:'')});
   const kruis=A.rest.findIndex((v,t)=>B[t]>=v);
-  $('u3').innerHTML=`<p>Samen leen je ${eur(T[0])}. Alleen het consument deel heeft een maandlast (${eur(A.m)} bruto). Door de aflossing op het consument deel daalt de totale schuld, ook al loopt het geldverstrekker deel op. ${minT>0&&minT<N?`De totale schuld is het laagst na ${minT} jaar en stijgt daarna weer licht.`:''}</p><p>${kruis>0?`Na ${kruis} jaar is het geldverstrekker deel groter dan wat er van het consument deel over is. `:''}Na 30 jaar is het consument deel afgelost en blijft alleen het geldverstrekker deel over. Dat is de restschuld: <b>${eur(T[N])}</b>.</p>`+(won&&Wd[N]>0?`<p>De woning van ${eur(Wh)} is bij ${pct(wg)} waardestijging per jaar na 30 jaar <b>${eur(Wd[N])}</b> waard. Na aftrek van de restschuld blijft er een overwaarde van <b>${eur(Wd[N]-T[N])}</b> over; ${NF0.format(T[N]/Wd[N]*100)}% van de woningwaarde is dan nog schuld.</p>`:'');
+  $('u3').innerHTML=`<p>Samen leen je ${eur(T[0])}. Alleen het consument deel heeft een maandlast (${eur(A.m)} bruto). Door de aflossing op het consument deel daalt de totale schuld, ook al loopt het geldverstrekker deel op. ${minT>0&&minT<N?`De totale schuld is het laagst na ${minT} jaar en stijgt daarna weer licht.`:''}</p><p>${kruis>0?`Na ${kruis} jaar is het geldverstrekker deel groter dan wat er van het consument deel over is. `:''}Na 30 jaar is het consument deel afgelost en blijft alleen het geldverstrekker deel over. Dat is de restschuld: <b>${eur(T[N])}</b>.</p>`+(won&&Wd[N]>0?`<p>De woning van ${eur(Wh)} is bij ${wg<0?`${pct(-wg)} waardedaling`:`${pct(wg)} waardestijging`} per jaar na 30 jaar <b>${eur(Wd[N])}</b> waard. ${Wd[N]>=T[N]?`Na aftrek van de restschuld blijft er een overwaarde van <b>${eur(Wd[N]-T[N])}</b> over; ${NF0.format(T[N]/Wd[N]*100)}% van de woningwaarde is dan nog schuld.`:`De restschuld is dan <b>${eur(T[N]-Wd[N])}</b> hoger dan de woningwaarde (onderwaarde).`}</p>`:'');
 }
 document.querySelectorAll('#doc input').forEach(el=>{el.addEventListener('input',calc);if(el.type==='checkbox')return;
   el.addEventListener('blur',e=>{const v=num(e.target.value);e.target.value=e.target.id.endsWith('_h')?NF0.format(Math.round(v)):NF1.format(v);calc();});});
