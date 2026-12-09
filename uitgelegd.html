@@ -235,16 +235,16 @@ function annuiteit(H,r){const i=r/1200,n=N*12,m=i>0?H*i/(1-Math.pow(1+i,-n)):H/n
   return {m,rest,rente};}
 // 2: rente jaarlijks bij de schuld
 function bijschrijven(H,r){const d=[];for(let t=0;t<=N;t++)d.push(H*Math.pow(1+r/100,t));return d;}
-function nice(v){const p=Math.pow(10,Math.floor(Math.log10(v)));const f=v/p;for(const s of [1,1.2,1.5,2,2.5,3,4,5,6,8,10]) if(f<=s+1e-9) return s*p; return 10*p;}
 const fmtAx=v=>v>=1e6?'€ '+NF1.format(v/1e6).replace(/,0+$/,'')+' mln':'€ '+NF0.format(v/1000)+'k';
 // stacked areas: layers=[{d:[..],c}] van onder naar boven; line optional
 function chart(el,layers,opts){
   const sm=el.clientWidth<600,W=sm?420:820,H=sm?300:320,Lm=sm?52:64,R=sm?10:14,T=14,B=34,iw=W-Lm-R,ih=H-T-B;
   const tops=layers.reduce((acc,l)=>acc.map((v,i)=>v+l.d[i]),Array(N+1).fill(0));
-  const mx=nice(Math.max(...tops,...(opts.line||[0]))*1.05||1);
+  const STAP=100000,mx=Math.max(STAP,Math.ceil(Math.max(...tops,...(opts.line||[0]))*1.04/STAP)*STAP);
   const X=t=>Lm+iw*t/N,Y=v=>T+ih*(1-v/mx);
   let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${opts.aria}">`;
-  for(let k=0;k<=5;k++){const v=mx*k/5;s+=`<line x1="${Lm}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6ebf2"/><text x="${Lm-8}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="#66748a">${fmtAx(v)}</text>`;}
+  const skip=Math.ceil(mx/STAP/10);
+  for(let v=0;v<=mx+1;v+=STAP){if(Math.round(v/STAP)%skip)continue;s+=`<line x1="${Lm}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6ebf2"/><text x="${Lm-8}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="#66748a">${fmtAx(v)}</text>`;}
   for(let t=0;t<=N;t+=(sm?10:5))s+=`<text x="${X(t)}" y="${H-12}" text-anchor="middle" font-size="11" fill="#66748a">${t===0?'start':t+' jr'}</text>`;
   let base=Array(N+1).fill(0);
   layers.forEach(l=>{const top=base.map((b,i)=>b+l.d[i]);let p='M'+X(0)+' '+Y(top[0]);for(let t=1;t<=N;t++)p+=' L'+X(t).toFixed(1)+' '+Y(top[t]).toFixed(1);
