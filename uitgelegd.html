@@ -126,7 +126,7 @@ ul.l{padding-left:18px}ul.l li{margin:6px 0}
 </div></header>
 
 <style>
-.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:12px 16px;padding:16px 18px 4px}
+.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:12px 16px;padding:16px 18px 4px;align-items:end}
 .fg label{display:block;font-size:12px;font-weight:700;color:var(--navy);margin-bottom:4px}
 .fg input{width:100%;border:1.5px solid var(--line);border-radius:9px;padding:9px 10px;font:inherit;font-size:14px;min-height:42px;background:#fff;font-variant-numeric:tabular-nums}
 .fg .w{position:relative}.fg .w.eur input{padding-left:24px}.fg .w.eur::before{content:'€';position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
@@ -149,8 +149,9 @@ ul.l{padding-left:18px}ul.l li{margin:6px 0}
 .chk{display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:600;color:var(--navy);min-height:42px;cursor:pointer}.chk input{width:18px;height:18px;accent-color:var(--navy)}
 .off .wv{display:none}
 .uk.k4{grid-template-columns:repeat(4,1fr)}
+#k3.k5{grid-template-columns:repeat(5,1fr)}
 #c2 .inputs{grid-template-columns:repeat(3,minmax(0,220px))}
-@media (max-width:640px){ .inputs.i3{grid-template-columns:1fr 1fr} .inputs.i3 .chk{grid-column:1/-1} .uk.k4{grid-template-columns:1fr 1fr} #c2 .inputs{grid-template-columns:1fr 1fr} }
+@media (max-width:640px){ .inputs.i3{grid-template-columns:1fr 1fr} .inputs.i3 .chk{grid-column:1/-1} .uk.k4{grid-template-columns:1fr 1fr} #k3.k5{grid-template-columns:1fr 1fr} #k3.k5 div:last-child{grid-column:1/-1} #c2 .inputs{grid-template-columns:1fr 1fr} }
 </style>
 <main id="doc">
   <div class="intro">
@@ -180,7 +181,7 @@ ul.l{padding-left:18px}ul.l li{margin:6px 0}
     </div>
     <div class="uk k4" id="k2"></div>
     <div class="chart" id="g2"></div>
-    <div class="legend"><span><i style="background:#F6A21D"></i>Oorspronkelijke lening</span><span><i style="background:#fbd28c"></i>Bijgeschreven rente (bodemrente)</span><span><i style="background:#1a8f5c;height:3px"></i>Waardestijging</span></div>
+    <div class="legend"><span><i style="background:#F6A21D"></i>Oorspronkelijke lening</span><span><i style="background:#fbd28c"></i>Bijgeschreven rente (bodemrente)</span><span><i style="height:0;border-top:3px dashed #1a8f5c"></i>Waardestijging (minimaal bodemrente)</span></div>
     <div class="uitleg" id="u2"></div>
   </div>
 
@@ -192,7 +193,7 @@ ul.l{padding-left:18px}ul.l li{margin:6px 0}
     </div>
     <div class="uk" id="k3"></div>
     <div class="chart" id="g3"></div>
-    <div class="legend"><span><i style="background:#253659"></i>Consument deel (1)</span><span><i style="background:#F6A21D"></i>Geldverstrekker deel (2)</span><span><i style="background:#c8333f;height:3px"></i>Totale schuld</span><span class="wv"><i style="background:#1a8f5c;height:3px"></i>Woningwaarde</span></div>
+    <div class="legend"><span><i style="background:#253659"></i>Consument deel (1)</span><span><i style="background:#F6A21D"></i>Geldverstrekker deel (2)</span><span><i style="background:#c8333f;height:3px"></i>Totale schuld (bodemrente)</span><span><i style="height:0;border-top:3px dashed #7a3fa0"></i>Afkooplijn</span><span class="wv"><i style="background:#1a8f5c;height:3px"></i>Woningwaarde</span></div>
     <div class="uitleg" id="u3"></div>
   </div>
 
@@ -261,7 +262,7 @@ function chart(el,layers,opts){
   let base=Array(N+1).fill(0);
   layers.forEach(l=>{const top=base.map((b,i)=>b+l.d[i]);let p='M'+X(0)+' '+Y(top[0]);for(let t=1;t<=N;t++)p+=' L'+X(t).toFixed(1)+' '+Y(top[t]).toFixed(1);
     for(let t=N;t>=0;t--)p+=' L'+X(t).toFixed(1)+' '+Y(base[t]).toFixed(1);s+=`<path d="${p} Z" fill="${l.c}" opacity="${l.o||1}"/>`;base=top;});
-  (opts.lines||[]).forEach(l=>{let p='';l.d.forEach((v,t)=>p+=(t?' L':'M')+X(t).toFixed(1)+' '+Y(v).toFixed(1));s+=`<path d="${p}" fill="none" stroke="${l.c}" stroke-width="3" stroke-linejoin="round"/>`;});
+  (opts.lines||[]).forEach(l=>{let p='';l.d.forEach((v,t)=>p+=(t?' L':'M')+X(t).toFixed(1)+' '+Y(v).toFixed(1));s+=`<path d="${p}" fill="none" stroke="${l.c}" stroke-width="3" stroke-linejoin="round" ${l.dash?'stroke-dasharray="8 5"':''}/>`;});
   s+=`<line class="hv" x1="0" x2="0" y1="${T}" y2="${T+ih}" stroke="#1b2844" stroke-dasharray="4 4" visibility="hidden"/>`;
   s+=`<rect x="${Lm}" y="${T}" width="${iw}" height="${ih}" fill="transparent"/></svg><div class="tip"></div>`;
   el.innerHTML=s;
@@ -277,8 +278,8 @@ const kp=(a)=>a.map(([l,v,o])=>`<div class="${o?'o':''}"><span>${l}</span><b>${v
 function calc(){
   const H1=Math.max(0,num($('a_h').value)),r1=Math.min(20,Math.max(0,num($('a_r').value)));
   const H2=Math.max(0,num($('b_h').value)),r2=Math.min(20,Math.max(0,num($('b_r').value))),g2=Math.min(20,Math.max(-10,num($('b_g').value)));
-  const G2=Array.from({length:N+1},(_,t)=>H2*Math.pow(1+g2/100,t));
-  const A=annuiteit(H1,r1),B=bijschrijven(H2,r2),T=A.rest.map((v,t)=>v+B[t]);
+  const G2raw=Array.from({length:N+1},(_,t)=>H2*Math.pow(1+g2/100,t));
+  const A=annuiteit(H1,r1),B=bijschrijven(H2,r2),G2=G2raw.map((v,t)=>Math.max(v,B[t])),T=A.rest.map((v,t)=>v+B[t]);
   // 1
   $('k1').innerHTML=kp([['Maandlast (bruto)',eur(A.m)],['Schuld na 15 jaar',eur(A.rest[15])],['Totaal betaalde rente',eur(A.rente),1]]);
   chart($('g1'),[{d:A.rest,c:'#253659'},{d:A.rest.map(v=>H1-v),c:'#9fb1cf',o:.55}],{aria:'Schuldrest annuïteitenhypotheek',tip:t=>`Schuldrest ${eur(A.rest[t])}<br>Al afgelost ${eur(H1-A.rest[t])}`});
@@ -286,20 +287,21 @@ function calc(){
   $('u1').innerHTML=`<p>Je betaalt elke maand hetzelfde bedrag van ${eur(A.m)} bruto. In het begin is dat vooral rente, aan het eind vooral aflossing. Daarom daalt de schuld eerst langzaam en later steeds sneller.</p><p>De helft van de lening is pas na <b>${half<0?'–':half+' jaar'}</b> afgelost. Na 30 jaar is de schuld € 0. In totaal betaal je ${eur(A.rente)} rente.</p>`;
   // 2
   $('k2').innerHTML=kp([['Maandlast','€ 0'],['Schuld na 15 jaar',eur(B[15])],['Schuld na 30 jaar',eur(B[N]),1],['Met waardestijging na 30 jaar',eur(G2[N])]]);
-  chart($('g2'),[{d:B.map(()=>H2),c:'#F6A21D'},{d:B.map(v=>v-H2),c:'#fbd28c'}],{lines:[{d:G2,c:'#1a8f5c'}],aria:'Oplopende schuld bij bijgeschreven rente',tip:t=>`Schuld ${eur(B[t])}<br>Waarvan rente ${eur(B[t]-H2)}<br>Met waardestijging ${eur(G2[t])}<br>Verschil ${eur(G2[t]-B[t])}`});
+  chart($('g2'),[{d:B.map(()=>H2),c:'#F6A21D'},{d:B.map(v=>v-H2),c:'#fbd28c'}],{lines:[{d:G2,c:'#1a8f5c',dash:1}],aria:'Oplopende schuld bij bijgeschreven rente',tip:t=>`Schuld ${eur(B[t])}<br>Waarvan rente ${eur(B[t]-H2)}<br>Met waardestijging ${eur(G2[t])}${G2raw[t]<B[t]-0.5?' (bodemrente)':''}`});
   const dbl=r2>0?Math.log(2)/Math.log(1+r2/100):null;
-  $('u2').innerHTML=`<p>Je betaalt niets per maand. De rente van ${pct(r2)} wordt elk jaar bij de schuld opgeteld, en het jaar daarop betaal je ook rente over die rente (rente op rente). Zo groeit de lening van ${eur(H2)} in 30 jaar naar <b>${eur(B[N])}</b>.</p><p>${dbl?`Bij ${pct(r2)} verdubbelt de schuld in ongeveer ${NF0.format(dbl)} jaar.`:'Bij 0% rente blijft de schuld gelijk.'}</p><p>De groene lijn laat zien wat ${eur(H2)} waard wordt bij een ${g2<0?`waardedaling van ${pct(-g2)}`:`waardestijging van ${pct(g2)}`} per jaar: na 30 jaar <b>${eur(G2[N])}</b>. ${G2[N]>=B[N]?`Dat is ${eur(G2[N]-B[N])} méér dan de schuld met bijgeschreven rente: de waardestijging ligt boven de rentebijschrijving.`:`Dat is ${eur(B[N]-G2[N])} minder dan de schuld met bijgeschreven rente: de rentebijschrijving gaat dan sneller dan de waardestijging.`}</p>`;
+  $('u2').innerHTML=`<p>Je betaalt niets per maand. De rente van ${pct(r2)} wordt elk jaar bij de schuld opgeteld, en het jaar daarop betaal je ook rente over die rente (rente op rente). Zo groeit de lening van ${eur(H2)} in 30 jaar naar <b>${eur(B[N])}</b>.</p><p>${dbl?`Bij ${pct(r2)} verdubbelt de schuld in ongeveer ${NF0.format(dbl)} jaar.`:'Bij 0% rente blijft de schuld gelijk.'}</p><p>De groene lijn laat zien wat ${eur(H2)} waard wordt bij een ${g2<0?`waardedaling van ${pct(-g2)}`:`waardestijging van ${pct(g2)}`} per jaar: na 30 jaar <b>${eur(G2[N])}</b>. Deze stippellijn komt nooit onder de bodemrente: ${G2raw[N]>B[N]+0.5?`de waardestijging ligt hier ${eur(G2[N]-B[N])} boven de bodemrente.`:`stijgt de waarde minder dan de bodemrente of daalt die, dan geldt de bodemrente (${eur(B[N])}).`}</p>`;
   // 3
   const minT=T.reduce((m,v,i)=>v<T[m]?i:m,0);
   const won=$('w_on').checked,Wh=Math.max(0,num($('w_h').value)),wg=Math.min(20,Math.max(-10,num($('w_g').value)));
   const Wd=Array.from({length:N+1},(_,t)=>Wh*Math.pow(1+wg/100,t));
-  $('c3').classList.toggle('off',!won);$('k3').classList.toggle('k4',won);
-  $('k3').innerHTML=kp(won?[['Totale schuld bij start',eur(T[0])],['Restschuld na 30 jaar',eur(T[N])],['Woningwaarde na 30 jaar',eur(Wd[N])],['Overwaarde na 30 jaar',eur(Wd[N]-T[N]),1]]
-    :[['Totale schuld bij start',eur(T[0])],['Totaal na 15 jaar',eur(T[15])],['Totaal na 30 jaar',eur(T[N]),1]]);
-  chart($('g3'),[{d:A.rest,c:'#253659'},{d:B,c:'#F6A21D'}],{lines:[{d:T,c:'#c8333f'}].concat(won?[{d:Wd,c:'#1a8f5c'}]:[]),aria:'Samengevoegde schuld',
-    tip:t=>`Consument deel ${eur(A.rest[t])}<br>Geldverstrekker deel ${eur(B[t])}<br><b>Totaal ${eur(T[t])}</b>`+(won?`<br>Woningwaarde ${eur(Wd[t])}<br>Overwaarde ${eur(Wd[t]-T[t])}`:'')});
+  $('c3').classList.toggle('off',!won);$('k3').classList.toggle('k5',won);
+  const AFg=B.map((v,t)=>Math.max(v,G2[t])),AF=A.rest.map((v,t)=>v+AFg[t]);
+  $('k3').innerHTML=kp(won?[['Totale schuld bij start',eur(T[0])],['Restschuld na 30 jaar',eur(T[N])],['Afkoop na 30 jaar',eur(AF[N])],['Woningwaarde na 30 jaar',eur(Wd[N])],['Overwaarde na 30 jaar',eur(Wd[N]-AF[N]),1]]
+    :[['Totale schuld bij start',eur(T[0])],['Restschuld na 30 jaar',eur(T[N])],['Afkoop na 30 jaar',eur(AF[N]),1]]);
+  chart($('g3'),[{d:A.rest,c:'#253659'},{d:B,c:'#F6A21D'}],{lines:[{d:T,c:'#c8333f'},{d:AF,c:'#7a3fa0',dash:1}].concat(won?[{d:Wd,c:'#1a8f5c'}]:[]),aria:'Samengevoegde schuld',
+    tip:t=>`Consument deel ${eur(A.rest[t])}<br>Geldverstrekker deel ${eur(B[t])}<br><b>Totaal ${eur(T[t])}</b><br>Afkoop ${eur(AF[t])}${AFg[t]>B[t]+0.5?' (waardestijging)':' (bodemrente)'}`+(won?`<br>Woningwaarde ${eur(Wd[t])}<br>Overwaarde ${eur(Wd[t]-AF[t])}`:'')});
   const kruis=A.rest.findIndex((v,t)=>B[t]>=v);
-  $('u3').innerHTML=`<p>Samen leen je ${eur(T[0])}. Alleen het consument deel heeft een maandlast (${eur(A.m)} bruto). Door de aflossing op het consument deel daalt de totale schuld, ook al loopt het geldverstrekker deel op. ${minT>0&&minT<N?`De totale schuld is het laagst na ${minT} jaar en stijgt daarna weer licht.`:''}</p><p>${kruis>0?`Na ${kruis} jaar is het geldverstrekker deel groter dan wat er van het consument deel over is. `:''}Na 30 jaar is het consument deel afgelost en blijft alleen het geldverstrekker deel over. Dat is de restschuld: <b>${eur(T[N])}</b>.</p>`+(won&&Wd[N]>0?`<p>De woning van ${eur(Wh)} is bij ${wg<0?`${pct(-wg)} waardedaling`:`${pct(wg)} waardestijging`} per jaar na 30 jaar <b>${eur(Wd[N])}</b> waard. ${Wd[N]>=T[N]?`Na aftrek van de restschuld blijft er een overwaarde van <b>${eur(Wd[N]-T[N])}</b> over; ${NF0.format(T[N]/Wd[N]*100)}% van de woningwaarde is dan nog schuld.`:`De restschuld is dan <b>${eur(T[N]-Wd[N])}</b> hoger dan de woningwaarde (onderwaarde).`}</p>`:'');
+  $('u3').innerHTML=`<p>Samen leen je ${eur(T[0])}. Alleen het consument deel heeft een maandlast (${eur(A.m)} bruto). Door de aflossing op het consument deel daalt de totale schuld, ook al loopt het geldverstrekker deel op. ${minT>0&&minT<N?`De totale schuld is het laagst na ${minT} jaar en stijgt daarna weer licht.`:''}</p><p>${kruis>0?`Na ${kruis} jaar is het geldverstrekker deel groter dan wat er van het consument deel over is. `:''}Na 30 jaar is het consument deel afgelost en blijft alleen het geldverstrekker deel over. Dat is de restschuld: <b>${eur(T[N])}</b>.</p><p><b>Afkooplijn:</b> bij afkoop betaal je het consument deel plus het hoogste van de bodemrente en de waardestijging (${g2<0?`daling van ${pct(-g2)}`:pct(g2)} per jaar, uit plaatje 2) over het geldverstrekker deel. Daalt de waarde of stijgt die minder dan de bodemrente, dan geldt de bodemrente: de afkooplijn komt nooit onder de lijn met de bodemrente. Na 30 jaar is de afkoop <b>${eur(AF[N])}</b>.</p>`+(won&&Wd[N]>0?`<p>De woning van ${eur(Wh)} is bij ${wg<0?`${pct(-wg)} waardedaling`:`${pct(wg)} waardestijging`} per jaar na 30 jaar <b>${eur(Wd[N])}</b> waard. ${Wd[N]>=AF[N]?`Na aftrek van het afkoopbedrag blijft er een overwaarde van <b>${eur(Wd[N]-AF[N])}</b> over.`:`Het afkoopbedrag is dan <b>${eur(AF[N]-Wd[N])}</b> hoger dan de woningwaarde (onderwaarde).`}</p>`:'');
 }
 document.querySelectorAll('#doc input').forEach(el=>{el.addEventListener('input',calc);if(el.type==='checkbox')return;
   el.addEventListener('blur',e=>{const v=num(e.target.value);e.target.value=e.target.id.endsWith('_h')?NF0.format(Math.round(v)):NF1.format(v);calc();});});
