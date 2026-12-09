@@ -155,7 +155,7 @@ ul.l{padding-left:18px}ul.l li{margin:6px 0}
     <div class="acts"><button class="btn" onclick="printDoc()">⎙ Afdrukken</button></div>
   </div>
 
-  <div class="card" id="c1"><h2><span class="nr">1</span>Annuïteitenhypotheek: de schuld daalt</h2>
+  <div class="card" id="c1"><h2><span class="nr">1</span>Consument deel</h2>
     <div class="inputs">
       <div class="fg"><label for="a_h">Hoogte hypotheek</label><div class="w eur"><input id="a_h" inputmode="numeric" value="400.000"></div></div>
       <div class="fg"><label for="a_r">Rente per jaar</label><div class="w pc"><input id="a_r" inputmode="decimal" value="5,0"></div></div>
@@ -166,7 +166,7 @@ ul.l{padding-left:18px}ul.l li{margin:6px 0}
     <div class="uitleg" id="u1"></div>
   </div>
 
-  <div class="card" id="c2"><h2><span class="nr">2</span>Rente bijschrijven: de schuld loopt op</h2>
+  <div class="card" id="c2"><h2><span class="nr">2</span>Geldverstrekker deel</h2>
     <div class="inputs">
       <div class="fg"><label for="b_h">Hoogte hypotheek</label><div class="w eur"><input id="b_h" inputmode="numeric" value="100.000"></div></div>
       <div class="fg"><label for="b_r">Rente per jaar</label><div class="w pc"><input id="b_r" inputmode="decimal" value="2,0"></div></div>
@@ -177,10 +177,10 @@ ul.l{padding-left:18px}ul.l li{margin:6px 0}
     <div class="uitleg" id="u2"></div>
   </div>
 
-  <div class="card" id="c3"><h2><span class="nr">3</span>Samengevoegd: plaatje 1 en 2 samen</h2>
+  <div class="card" id="c3"><h2><span class="nr">3</span>Restschuld deel</h2>
     <div class="uk" id="k3"></div>
     <div class="chart" id="g3"></div>
-    <div class="legend"><span><i style="background:#253659"></i>Schuldrest annuïteit (1)</span><span><i style="background:#F6A21D"></i>Lening met bijgeschreven rente (2)</span><span><i style="background:#c8333f;height:3px"></i>Totale schuld</span></div>
+    <div class="legend"><span><i style="background:#253659"></i>Consument deel (1)</span><span><i style="background:#F6A21D"></i>Geldverstrekker deel (2)</span><span><i style="background:#c8333f;height:3px"></i>Totale schuld</span></div>
     <div class="uitleg" id="u3"></div>
   </div>
 
@@ -279,9 +279,9 @@ function calc(){
   // 3
   const minT=T.reduce((m,v,i)=>v<T[m]?i:m,0);
   $('k3').innerHTML=kp([['Totale schuld bij start',eur(T[0])],['Totaal na 15 jaar',eur(T[15])],['Totaal na 30 jaar',eur(T[N]),1]]);
-  chart($('g3'),[{d:A.rest,c:'#253659'},{d:B,c:'#F6A21D'}],{line:T,aria:'Samengevoegde schuld',tip:t=>`Annuïteit ${eur(A.rest[t])}<br>Bijgeschreven ${eur(B[t])}<br><b>Totaal ${eur(T[t])}</b>`});
+  chart($('g3'),[{d:A.rest,c:'#253659'},{d:B,c:'#F6A21D'}],{line:T,aria:'Samengevoegde schuld',tip:t=>`Consument deel ${eur(A.rest[t])}<br>Geldverstrekker deel ${eur(B[t])}<br><b>Totaal ${eur(T[t])}</b>`});
   const kruis=A.rest.findIndex((v,t)=>B[t]>=v);
-  $('u3').innerHTML=`<p>Samen leen je ${eur(T[0])}. Alleen deel 1 heeft een maandlast (${eur(A.m)} bruto). Door de aflossing op deel 1 daalt de totale schuld, ook al loopt deel 2 op. ${minT>0&&minT<N?`De totale schuld is het laagst na ${minT} jaar en stijgt daarna weer licht.`:''}</p><p>${kruis>0?`Na ${kruis} jaar is deel 2 groter dan wat er van deel 1 over is. `:''}Na 30 jaar is deel 1 afgelost en blijft alleen deel 2 over: <b>${eur(T[N])}</b>.</p>`;
+  $('u3').innerHTML=`<p>Samen leen je ${eur(T[0])}. Alleen het consument deel heeft een maandlast (${eur(A.m)} bruto). Door de aflossing op het consument deel daalt de totale schuld, ook al loopt het geldverstrekker deel op. ${minT>0&&minT<N?`De totale schuld is het laagst na ${minT} jaar en stijgt daarna weer licht.`:''}</p><p>${kruis>0?`Na ${kruis} jaar is het geldverstrekker deel groter dan wat er van het consument deel over is. `:''}Na 30 jaar is het consument deel afgelost en blijft alleen het geldverstrekker deel over. Dat is de restschuld: <b>${eur(T[N])}</b>.</p>`;
 }
 document.querySelectorAll('#doc input').forEach(el=>{el.addEventListener('input',calc);
   el.addEventListener('blur',e=>{const v=num(e.target.value);e.target.value=e.target.id.endsWith('_h')?NF0.format(Math.round(v)):NF1.format(v);calc();});});
